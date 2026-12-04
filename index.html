@@ -128,7 +128,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .nav button:active{transform:scale(.9)}
 .nav button.on{color:var(--or)}
 .nav button:not(.plus) .i{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-.nav button.on .i{transform:scale(2)}
+.nav button.on .i{transform:scale(1.15)}
 .nav .plus{width:60px;height:60px;justify-self:center;margin-top:-30px;border-radius:50%;background:var(--or);color:var(--or-ink);box-shadow:0 0 0 6px #000;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .nav .plus svg{width:30px;height:30px;stroke-width:2.5}
 .nav .plus.spin{transform:rotate(90deg) scale(1.06)}
@@ -193,14 +193,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .pnav{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0;flex:none}
 .pnav b{font-size:18px;font-weight:500}
 .arr:disabled{opacity:.25}
-.pring{position:relative;width:min(62vw,230px,30dvh);aspect-ratio:1;margin:8px auto;flex:none;touch-action:pan-y}
+.pcard{display:flex;align-items:center;gap:20px;padding:16px 20px;margin-top:12px;touch-action:pan-y}
+.pring{position:relative;width:92px;height:92px;flex:none}
 .pring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.pring circle{fill:none;stroke-width:22;transition:stroke-dasharray .7s cubic-bezier(.22,1,.36,1),stroke-dashoffset .7s cubic-bezier(.22,1,.36,1)}
-.pmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.pmid small{color:var(--mute);font-size:13px}
-.pmid b{font-size:clamp(22px,8vw,32px);font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+.pring circle{fill:none;stroke-width:24;transition:stroke-dasharray .7s cubic-bezier(.22,1,.36,1),stroke-dashoffset .7s cubic-bezier(.22,1,.36,1)}
+.pmid{display:flex;flex-direction:column;min-width:0}
+.pmid small{color:var(--mute);font-size:16px}
+.pmid b{font-size:clamp(26px,9vw,34px);white-space:nowrap;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
 .pmid b.neg{color:var(--red)}
-.pmid .cmp{margin-top:2px;font-weight:500;font-size:12px;max-width:68%;line-height:1.3}.cmp.up{color:var(--green)}.cmp.down{color:var(--red)}
+.pmid .cmp{margin-top:2px;font-size:16px}.cmp.up{color:var(--green)}.cmp.down{color:var(--red)}
 .pch{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
 .pch .card{padding:11px 14px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center}
 .pch small{color:var(--mute);font-size:13px}
@@ -233,7 +234,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .ex .tx{flex:1}.ex .tx b{display:block;font-weight:500}.ex .tx small{color:var(--mute);font-size:13px}
 .ex .am{color:var(--red);font-weight:500;white-space:nowrap}
 .ex .del{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;color:#666}
-.cta.red{background:var(--red-bg);color:var(--red)}
+.addx{display:flex;align-items:center;margin:10px 0 0 auto;height:40px;padding:0 16px;border-radius:14px;background:var(--red-bg);color:var(--red);font-weight:600;font-size:15px;transition:transform .15s}
+.addx:active{transform:scale(.95)}
 .msg{color:var(--red);font-size:14px;text-align:center;min-height:20px;flex:none}
 .bd{position:fixed;inset:0;z-index:7;background:#000a;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .bd.open{opacity:1;visibility:visible;transition:opacity .3s}
@@ -379,10 +381,11 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="per" id="per"></div>
   <div class="pnav"><button class="arr" id="pPrev" aria-label="Période précédente"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><b id="pLbl" aria-live="polite"></b><button class="arr" id="pNext" aria-label="Période suivante"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
   <div class="wscroll">
-  <div class="pring" id="pRing" role="img">
-    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke="#1a1a1a"/><circle id="pArcE" cx="100" cy="100" r="80" stroke="var(--red)"/><circle id="pArcP" cx="100" cy="100" r="80" stroke="var(--green)"/></svg>
+  <div class="card pcard" id="pRing" role="img">
+    <div class="pring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke="#262626"/><circle id="pArcE" cx="100" cy="100" r="80" stroke="var(--red)"/><circle id="pArcP" cx="100" cy="100" r="80" stroke="var(--green)"/></svg></div>
     <div class="pmid"><small>Bénéfice</small><b id="pProfit">0</b><small class="cmp" id="pCmp"></small></div>
   </div>
+  <button class="addx" id="addExp">− Dépense</button>
   <div class="pch">
     <div class="card"><i class="dot" style="background:var(--green)"></i><small>Ventes</small><b id="pSales">0</b></div>
     <div class="card"><i class="dot" style="background:var(--red)"></i><small>Dépenses</small><b id="pExp">0</b></div>
@@ -390,7 +393,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="bento" id="bento"></div>
   <div class="plist" id="pList"></div>
   </div>
-  <button class="cta red" id="addExp">− Dépense</button>
 </section>
 <form class="mini" id="mExp" novalidate>
   <h3>Nouvelle dépense</h3>
@@ -1013,13 +1015,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     // Sales, not profit: a % change of a profit that crosses zero means nothing
     const ch = prev.sales ? Math.round((x.sales - prev.sales) / prev.sales * 100) : null;
     const prevName = per === 'm' ? range(per, pBack + 1)[0].toLocaleDateString('fr-FR', {month: 'long'}) : perLabel(per, pBack + 1).toLowerCase();
-    $('pCmp').textContent = ch === null ? '' : `ventes ${ch >= 0 ? '+' : ''}${ch} % vs ${prevName}`;
+    $('pCmp').textContent = ch === null ? '' : `ventes ${ch >= 0 ? '+' : ''}${ch} %`;
+    $('pCmp').title = ch === null ? '' : `vs ${prevName}`;
     $('pCmp').className = 'cmp' + (ch === null ? '' : ch >= 0 ? ' up' : ' down');
     $('pRing').setAttribute('aria-label', `${perLabel(per, pBack)} : ventes ${fmt(x.sales)} DA, dépenses ${fmt(x.spent)} DA, bénéfice ${fmt(x.profit)} DA`);
     renderBento(x);
-    const list = [...x.ex].sort((a, b) => b.day.localeCompare(a.day) || String(b.created).localeCompare(String(a.created)));
-    $('pList').innerHTML = list.length ? '<h4>Dépenses</h4>' + list.map(e => `<div class="card ex"><span class="tx"><b>${esc(e.category)}${e.note ? ' · ' + esc(e.note) : ''}</b><small>${esc(dayLabel(new Date(e.day + 'T00:00')))}</small></span><span class="am">−${fmt(e.amount)}</span><button class="del" data-id="${esc(e.id)}" aria-label="Supprimer cette dépense">${BIN}</button></div>`).join('')
-      : '<div class="calm">Aucune dépense sur cette période</div>';
+    const [wa, wb] = range('s', 0), wFrom = iso(wa), wTo = iso(wb); // the list restarts every Monday; totals above keep everything
+    const list = expenses.filter(e => !e.deleted && e.day >= wFrom && e.day < wTo).sort((a, b) => b.day.localeCompare(a.day) || String(b.created).localeCompare(String(a.created)));
+    $('pList').innerHTML = list.length ? '<h4>Dépenses de la semaine</h4>' + list.map(e => `<div class="card ex"><span class="tx"><b>${esc(e.category)}${e.note ? ' · ' + esc(e.note) : ''}</b><small>${esc(dayLabel(new Date(e.day + 'T00:00')))}</small></span><span class="am">−${fmt(e.amount)}</span><button class="del" data-id="${esc(e.id)}" aria-label="Supprimer cette dépense">${BIN}</button></div>`).join('')
+      : '<div class="calm">Aucune dépense cette semaine</div>';
   };
   // Bento: what sells, what gifts cost, best weekday, average order, leftovers. Delivered orders only, like the money.
   const SHADE = ['#1a1a1a', '#2a1608', '#6b3512', '#b35a1c', '#ff8a3d'];
