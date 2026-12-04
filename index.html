@@ -138,9 +138,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* new order sheet */
 .sheet{position:fixed;inset:0;z-index:5;background:#000;max-width:440px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 124px);transform:translateY(100%);visibility:hidden;transition:transform .42s cubic-bezier(.22,1,.36,1),visibility 0s .42s}
 .sheet.open{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.22,1,.36,1)}
-#wallet{transform:translateX(100%)}
+#wallet,#reglages{transform:translateX(100%)}
 #panier{transform:translateX(-100%)}
-#wallet.open,#panier.open{transform:none}
+#wallet.open,#panier.open,#reglages.open{transform:none}
 .snap{transition:none!important}
 .sh{display:flex;align-items:center;justify-content:space-between;flex:none;margin-bottom:12px}
 .sh h2{margin:0;font-size:24px;font-weight:500}
@@ -267,6 +267,27 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .mini .bq{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);font-size:16px}
 .bq span{display:flex;flex-direction:column}.bq small{color:var(--mute);font-size:13px}
 .bq>b{white-space:nowrap}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sg .st{padding:14px;display:flex;flex-direction:column;gap:3px;text-align:start;min-height:104px;box-sizing:border-box}
+.sg .st:active{transform:scale(.97)}
+.sg .st small{color:var(--mute);font-size:13px}
+.sg .st b{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.sg .st span{color:var(--mute);font-size:13px}
+.sg .w{grid-column:1/3;min-height:0}
+.sbar{height:6px;border-radius:9px;background:#262626;overflow:hidden;margin-top:6px}.sbar i{display:block;height:100%;background:var(--or)}
+.sbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sbtn>*{height:44px;border-radius:14px;display:grid;place-items:center;font-weight:600;font-size:15px;background:#1c1c1c;color:var(--ink);text-decoration:none}
+.sbtn>.go{background:var(--or);color:var(--or-ink)}
+.sbtn>[disabled]{opacity:.4}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.srow>span{font-size:15px;color:var(--ink)}
+.sstep{display:flex;align-items:center;gap:6px}
+.sstep button{width:40px;height:40px;border-radius:12px;background:#1c1c1c;font-size:20px;display:grid;place-items:center}
+.sstep button:active{transform:scale(.9)}
+.mini .sstep input{width:96px;height:40px;padding:0 6px;text-align:center;font-size:17px;font-weight:600}
+.cst2{font-style:normal;display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#1c1c1c;color:var(--mute)}
+.cst2.good{background:#0f2a18;color:#6fe39a}.cst2.err{background:var(--red-bg);color:var(--red)}
+#pDays button.rest{color:var(--mute)}
 .kh{margin:22px 2px 8px;font-size:14px;font-weight:500;color:var(--mute)}
 #kCar{margin-top:2px}
 #kRc{margin-top:10px}
@@ -496,6 +517,16 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="step"><button type="button" id="wMinus" aria-label="Un de moins">−</button><b id="wNum" aria-live="polite">0</b><button type="button" id="wPlus" aria-label="Un de plus">+</button></div>
   <button class="ok" type="submit">Enregistrer</button>
 </form>
+<section class="sheet" id="reglages" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sh"><h2 id="setTitle">Réglages</h2><button class="x" id="setClose" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="wscroll"><div class="sg" id="setGrid"></div></div>
+</section>
+<form class="mini" id="mSet" novalidate aria-labelledby="msT">
+  <h3 id="msT"></h3>
+  <div id="msBody" style="display:flex;flex-direction:column;gap:12px"></div>
+  <div class="er" id="msErr"></div>
+  <button class="ok" type="submit">Enregistrer</button>
+</form>
 <div class="toast" id="toast" role="status"></div>
 
 <nav class="nav" aria-label="Navigation">
@@ -503,7 +534,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button id="navPanier" aria-label="Panier : ingrédients"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18l-1.7 8.5a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5zM7 10l3-6M17 10l-3-6"/></svg></button>
   <button class="plus" aria-label="Nouvelle commande"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="navWallet" aria-label="Portefeuille : entrées et sorties"><svg class="i" viewBox="0 0 24 24"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button>
-  <button aria-label="Réglages"><svg class="i" viewBox="0 0 24 24"><path d="M10.3 4.3a1.7 1.7 0 0 1 3.4 0 1.7 1.7 0 0 0 2.6 1.1 1.7 1.7 0 0 1 2.3 2.3 1.7 1.7 0 0 0 1.1 2.6 1.7 1.7 0 0 1 0 3.4 1.7 1.7 0 0 0-1.1 2.6 1.7 1.7 0 0 1-2.3 2.3 1.7 1.7 0 0 0-2.6 1.1 1.7 1.7 0 0 1-3.4 0 1.7 1.7 0 0 0-2.6-1.1 1.7 1.7 0 0 1-2.3-2.3 1.7 1.7 0 0 0-1.1-2.6 1.7 1.7 0 0 1 0-3.4 1.7 1.7 0 0 0 1.1-2.6 1.7 1.7 0 0 1 2.3-2.3 1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button id="navSet" aria-label="Réglages"><svg class="i" viewBox="0 0 24 24"><path d="M10.3 4.3a1.7 1.7 0 0 1 3.4 0 1.7 1.7 0 0 0 2.6 1.1 1.7 1.7 0 0 1 2.3 2.3 1.7 1.7 0 0 0 1.1 2.6 1.7 1.7 0 0 1 0 3.4 1.7 1.7 0 0 0-1.1 2.6 1.7 1.7 0 0 1-2.3 2.3 1.7 1.7 0 0 0-2.6 1.1 1.7 1.7 0 0 1-3.4 0 1.7 1.7 0 0 0-2.6-1.1 1.7 1.7 0 0 1-2.3-2.3 1.7 1.7 0 0 0-1.1-2.6 1.7 1.7 0 0 1 0-3.4 1.7 1.7 0 0 0 1.1-2.6 1.7 1.7 0 0 1 2.3-2.3 1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>
 </nav>
 
 <script>
@@ -551,6 +582,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   let expenses = store.get('donuts.exp') || []; // {id, created, day, category, amount, note, item, makes, donuts}
   const REF = 'Référence'; // an ingredient's price and yield, entered once: not money spent
   const isSpend = e => !e.deleted && e.category !== REF;
+  let confRows = store.get('donuts.conf') || []; // {id: setting name, created, value}
+  const cfg = (k, d) => { const r = confRows.find(x => x.id === k && !x.deleted); return r && r.value !== '' ? r.value : d; };
+  const setCfg = (k, v) => {
+    const r = confRows.find(x => x.id === k && !x.deleted);
+    if (r) { r.value = String(v); r.dirty = true; } else confRows.push({id: k, created: new Date().toISOString(), value: String(v)});
+    store.set('donuts.conf', confRows);
+  };
   let menuRows = store.get('donuts.menu') || []; // {id, created, name, price, color}: the donuts on sale, added in the Panier
   let waste = store.get('donuts.waste') || []; // {id, created, day, count}: donuts left unsold that night
   // Sample orders only show until the Sheet is connected
@@ -566,7 +604,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const paid = l => l.filter(o => o.status === 'livrée').reduce((t, o) => t + (+o.total || 0), 0);
   const C = 2 * Math.PI * 112, arc = $('arc');
   arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C;
-  let goal = store.get('donuts.goal');
+  let goal = +cfg('goal', store.get('donuts.goal') || 0) || null;
   const renderRing = () => {
     const total = paid(live()), month = paid(live().filter(o => o.day.startsWith(iso(new Date()).slice(0, 7))));
     const pct = goal ? Math.round(month / goal * 100) : 0;
@@ -686,7 +724,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     e.preventDefault();
     const v = Math.round(+$('fGoal').value);
     if (!(v > 0)) { $('fGoal').classList.add('bad'); return; }
-    $('fGoal').classList.remove('bad'); goal = v; store.set('donuts.goal', v); renderRing(); back();
+    $('fGoal').classList.remove('bad'); goal = v; setCfg('goal', v); renderRing(); renderSet(); back(); sync();
   });
 
   // Orders page: day chips + list
@@ -762,13 +800,20 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   let MENU = [];
   const setMenu = () => { MENU = menuRows.filter(d => !d.deleted && d.name).sort((a, b) => String(a.created).localeCompare(String(b.created))).map(d => [d.name, +d.price || 0, d.color || '#c98a4b']); };
   setMenu();
-  const DELIVERY_FEE = 200, FREE_FROM = 1000;
+  let DELIVERY_FEE = 200, FREE_FROM = 1000, OPEN = 9, CLOSE = 21, REST = [], DISC_ON = [0, 1, 2, 3, 4, 5]; // REST: 0 = lundi … 6 = dimanche
+  const applyConf = () => {
+    const n = (k, d) => { const v = Math.round(+cfg(k, d)); return Number.isFinite(v) ? v : d; };
+    DELIVERY_FEE = n('fee', 200); FREE_FROM = n('free', 1000); OPEN = n('open', 9); CLOSE = n('close', 21);
+    REST = String(cfg('rest', '')).split(',').filter(x => x !== '').map(Number);
+    DISC_ON = String(cfg('disc', '0,1,2,3,4,5')).split(',').filter(x => x !== '').map(Number);
+    goal = +cfg('goal', store.get('donuts.goal') || 0) || null;
+  };
   const DISCOUNTS = [['5 %', 'pct', 5], ['10 %', 'pct', 10], ['20 %', 'pct', 20], ['−50 DA', 'amt', 50], ['−100 DA', 'amt', 100], ['−200 DA', 'amt', 200]];
   let cart, disc, freeManual, client, when, editing = null;
   const reset = () => {
     cart = {}; disc = null; freeManual = false; client = {name: '', phone: '', addr: ''};
     const h = new Date().getHours() + 1;
-    when = h > 21 ? {off: 1, h: 10} : {off: 0, h: Math.max(9, h)};
+    when = h > CLOSE ? {off: 1, h: OPEN} : {off: 0, h: Math.max(OPEN, h)};
   };
   // All money maths in one place; free delivery is decided on the donuts before any discount
   const totals = () => {
@@ -821,7 +866,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     el.classList.remove('open');
     if (!layers.some(l => l.classList.contains('mini'))) $('bd').classList.remove('open');
     if (el.id === 'panier') plusBuy(0);
-    const TAB = {wallet: 'navWallet', panier: 'navPanier'};
+    const TAB = {wallet: 'navWallet', panier: 'navPanier', reglages: 'navSet'};
     if (TAB[el.id]) { const t = layers.findLast(l => TAB[l.id]); navBtns.forEach(x => x.classList.toggle('on', x.id === (t ? TAB[t.id] : 'navHome'))); }
     if (stale && !layers.length) location.reload();
   };
@@ -838,7 +883,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       layers.push(el); el.classList.add('open'); history.replaceState({layer: 1}, ''); // reuse the history entry: back still closes it
       requestAnimationFrame(() => requestAnimationFrame(() => shut.forEach(l => l.classList.remove('snap'))));
     } else openLayer(el);
-    navBtns.forEach(x => x.classList.toggle('on', x.id === {wallet: 'navWallet', panier: 'navPanier'}[el.id]));
+    navBtns.forEach(x => x.classList.toggle('on', x.id === {wallet: 'navWallet', panier: 'navPanier', reglages: 'navSet'}[el.id]));
     return true;
   };
   const openSheet = () => { if ($('sheet').classList.contains('open')) return; reset(); editing = null; showSheet('Nouvelle commande', 'Valider la commande'); };
@@ -872,7 +917,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   // Discount sheet
   const renderDisc = () => {
-    $('pDisc').innerHTML = DISCOUNTS.map(([l, t, v], i) => `<button type="button" data-i="${i}" class="${disc && disc.type === t && disc.v === v ? 'on' : ''}">${l}</button>`).join('')
+    $('pDisc').innerHTML = DISCOUNTS.map(([l, t, v], i) => DISC_ON.includes(i) ? `<button type="button" data-i="${i}" class="${disc && disc.type === t && disc.v === v ? 'on' : ''}">${l}</button>` : '').join('')
       + `<button type="button" data-i="-1" class="${disc ? '' : 'on'}">Aucune</button>`;
   };
   $('optDisc').addEventListener('click', () => { renderDisc(); $('fDisc').value = ''; openLayer($('mDisc')); });
@@ -907,8 +952,11 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   // Day and time sheet
   const renderWhen = () => {
-    $('pDays').innerHTML = [0,1,2,3,4,5,6].map(o => `<button data-o="${o}" class="${o === when.off ? 'on' : ''}">${label(o)}</button>`).join('');
-    $('pHours').innerHTML = [...Array(13)].map((_, i) => i + 9).map(h => `<button data-h="${h}" class="${h === when.h ? 'on' : ''}">${h}h</button>`).join('');
+    $('pDays').innerHTML = [0,1,2,3,4,5,6].map(o => { const rest = REST.includes((dayAt(o).getDay() + 6) % 7); // a day off can still be picked
+      return `<button data-o="${o}" class="${o === when.off ? 'on' : ''}${rest ? ' rest' : ''}">${label(o)}${rest ? ' · repos' : ''}</button>`; }).join('');
+    const hs = [...Array(Math.max(1, CLOSE - OPEN + 1))].map((_, i) => i + OPEN);
+    if (!hs.includes(when.h)) hs.push(when.h), hs.sort((a, b) => a - b); // an order booked outside the hours keeps its hour
+    $('pHours').innerHTML = hs.map(h => `<button data-h="${h}" class="${h === when.h ? 'on' : ''}">${h}h</button>`).join('');
   };
   $('rwWhen').addEventListener('click', () => { renderWhen(); openLayer($('mWhen')); });
   $('mWhen').addEventListener('click', e => {
@@ -939,8 +987,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   // ---------- Google Sheets sync ----------
   // Dot (class good/err/busy): green = saved, grey = offline / not connected / sending, red = error
-  const cloudState = (cls, txt) => { const b = $('cloudSt'); b.className = 'cst ' + cls; b.title = txt; b.setAttribute('aria-label', txt); };
-  const pendingTxt = () => { const n = [...saved, ...expenses, ...waste, ...menuRows].filter(o => !o.synced || o.dirty).length; return n ? `${n} en attente` : null; };
+  let cloudNow = ['', 'Non connecté'], lastSync = store.get('donuts.lastSync');
+  const cloudState = (cls, txt) => { const b = $('cloudSt'); b.className = 'cst ' + cls; b.title = txt; b.setAttribute('aria-label', txt); cloudNow = [cls, txt]; renderSet(); };
+  const pendingTxt = () => { const n = [...saved, ...expenses, ...waste, ...menuRows, ...confRows].filter(o => !o.synced || o.dirty).length; return n ? `${n} en attente` : null; };
   const call = body => fetch(cloud.url, {method: 'POST', body: JSON.stringify({token: cloud.token, ...body})}).then(r => r.json());
   // One Sheet tab: send new, deleted, then edited rows, then take the Sheet's copy.
   // get() is read again after every await so anything added meanwhile is kept.
@@ -985,7 +1034,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       await syncList('exp', () => expenses, v => { expenses = v; store.set('donuts.exp', v); });
       await syncList('waste', () => waste, v => { waste = v; store.set('donuts.waste', v); });
       await syncList('menu', () => menuRows, v => { menuRows = v; store.set('donuts.menu', v); }); setMenu();
-      renderChips(); renderList(); renderHome(); renderWallet(); renderKit();
+      await syncList('conf', () => confRows, v => { confRows = v; store.set('donuts.conf', v); }); applyConf(); lastSync = Date.now(); store.set('donuts.lastSync', lastSync);
+      renderChips(); renderList(); renderHome(); renderWallet(); renderKit(); renderSet();
       cloudState(pendingTxt() ? '' : 'good', pendingTxt() || 'Sauvegardé');
     } catch (e) {
       if (e instanceof TypeError) cloudState('', 'Hors ligne' + (pendingTxt() ? ' · ' + pendingTxt() : '')); // no network
@@ -995,7 +1045,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   $('cloudSt').addEventListener('click', sync);
   addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
-  setInterval(() => { if ([...saved, ...expenses, ...waste, ...menuRows].some(o => !o.synced || o.dirty)) sync(); }, 60000);
+  setInterval(() => { if ([...saved, ...expenses, ...waste, ...menuRows, ...confRows].some(o => !o.synced || o.dirty)) sync(); }, 60000);
 
   // ---------- Order panel: ticket, copy phone + address, call, delivered ----------
   const PHONE = '<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
@@ -1514,6 +1564,71 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   });
   $('navPanier').addEventListener('click', () => { if (layers.at(-1) === $('panier')) return; $('panScroll').scrollTop = 0; kBuy.clear(); pickItem(''); openTab($('panier')); renderKit(); });
   $('panClose').addEventListener('click', back);
+
+  // ---------- Réglages: tiles; tap one to change it with − / + ----------
+  const WDAY = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  const ago = t => { if (!t) return 'jamais'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+  function renderSet() {
+    if (!$('reglages').classList.contains('open')) return;
+    const month = paid(live().filter(o => o.day.startsWith(iso(new Date()).slice(0, 7)))), pct = goal ? Math.min(100, Math.round(month / goal * 100)) : 0;
+    const url = store.get('donuts.sheetUrl');
+    $('setGrid').innerHTML = `
+      <button class="card st" data-t="liv"><small>Livraison</small><b>${fmt(DELIVERY_FEE)} DA</b><span>gratuite dès ${fmt(FREE_FROM)} DA</span></button>
+      <button class="card st" data-t="goal"><small>Objectif du mois</small><b>${goal ? fmt(goal) : '—'}</b>${goal ? `<span>${pct} % atteint</span><div class="sbar"><i style="width:${pct}%"></i></div>` : '<span>touchez pour le fixer</span>'}</button>
+      <button class="card st" data-t="hours"><small>Horaires</small><b>${OPEN}h–${CLOSE}h</b><span>${REST.length ? 'repos : ' + REST.map(d => WDAY[d]).join(', ') : 'tous les jours'}</span></button>
+      <button class="card st" data-t="disc"><small>Remises rapides</small><b>${DISC_ON.length}</b><span>${DISC_ON.map(i => DISCOUNTS[i]?.[0]).filter(Boolean).join(' · ') || 'aucune'}</span></button>
+      <div class="card st w"><div class="srow"><small>Google Sheets</small><i class="cst2 ${cloudNow[0]}">${esc(cloudNow[1])}</i></div>
+        <span>Dernière synchro : ${ago(lastSync)}</span>
+        <div class="sbtn"><button class="go" id="sSync"${cloud ? '' : ' disabled'}>Synchroniser</button>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir le Sheet</a>` : `<button id="sUrl"${cloud ? '' : ' disabled'}>Ouvrir le Sheet</button>`}</div></div>`;
+  }
+  // Edit box: rows of − value + (the value can also be typed), or pills to switch on and off
+  let setT = null, draft = {};
+  const STEP = {fee: [50, 0, 5000], free: [100, 0, 100000], goal: [5000, 0, 1e8], open: [1, 0, 23], close: [1, 1, 23]};
+  const stepRow = (k, lab, unit) => `<div class="srow"><span>${lab}</span><div class="sstep"><button type="button" data-k="${k}" data-d="-1" aria-label="Moins">−</button><input type="number" inputmode="numeric" data-k="${k}" value="${draft[k]}" aria-label="${lab}${unit ? ' (' + unit + ')' : ''}"><button type="button" data-k="${k}" data-d="1" aria-label="Plus">+</button></div></div>`;
+  const pillRow = (k, labels) => `<div class="pills">${labels.map((l, i) => `<button type="button" data-p="${k}" data-i="${i}" class="${draft[k].includes(i) ? 'on' : ''}" aria-pressed="${draft[k].includes(i)}">${l}</button>`).join('')}</div>`;
+  const renderSetBox = () => {
+    const B = {
+      liv: ['Livraison', stepRow('fee', 'Frais de livraison', 'DA') + stepRow('free', 'Gratuite dès', 'DA')],
+      goal: ['Objectif du mois', stepRow('goal', 'Objectif', 'DA')],
+      hours: ['Horaires', stepRow('open', 'Ouverture', 'h') + stepRow('close', 'Fermeture', 'h') + '<div class="q">Jours de repos</div>' + pillRow('rest', WDAY.map(d => cap(d.slice(0, 3))))],
+      disc: ['Remises rapides', '<div class="q">Boutons affichés dans une commande</div>' + pillRow('disc', DISCOUNTS.map(d => d[0]))]
+    }[setT];
+    $('msT').textContent = B[0]; $('msBody').innerHTML = B[1]; $('msErr').textContent = '';
+  };
+  $('setGrid').addEventListener('click', async e => {
+    if (e.target.closest('#sSync')) { await sync(); return renderSet(); }
+    if (e.target.closest('#sUrl')) { // the Sheet's link comes from the script once, then stays on the phone
+      try { const r = await call({action: 'url'}); if (r.url) { store.set('donuts.sheetUrl', r.url); renderSet(); window.open(r.url, '_blank'); } } catch { toast('Hors ligne'); }
+      return;
+    }
+    const t = e.target.closest('[data-t]'); if (!t) return;
+    setT = t.dataset.t;
+    draft = {fee: DELIVERY_FEE, free: FREE_FROM, goal: goal || 0, open: OPEN, close: CLOSE, rest: [...REST], disc: [...DISC_ON]};
+    renderSetBox(); openLayer($('mSet'));
+  });
+  $('msBody').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.p) { const l = draft[b.dataset.p], i = +b.dataset.i; draft[b.dataset.p] = l.includes(i) ? l.filter(x => x !== i) : [...l, i].sort((a, c) => a - c); }
+    else { const k = b.dataset.k, [st, lo, hi] = STEP[k]; draft[k] = Math.min(hi, Math.max(lo, (Math.round(+draft[k]) || 0) + st * +b.dataset.d)); }
+    $('msErr').textContent = ''; renderSetBox();
+  });
+  $('msBody').addEventListener('input', e => { if (e.target.dataset.k) draft[e.target.dataset.k] = e.target.value; });
+  $('msBody').addEventListener('focusin', e => e.target.select?.());
+  $('mSet').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = k => Math.round(+draft[k]), ok = k => { const [, lo, hi] = STEP[k], x = v(k); return draft[k] !== '' && x >= lo && x <= hi; };
+    const keys = {liv: ['fee', 'free'], goal: ['goal'], hours: ['open', 'close']}[setT] || [];
+    const bad = keys.find(k => !ok(k));
+    if (bad) { $('msErr').textContent = 'Vérifiez ce nombre'; $('msBody').querySelector(`input[data-k="${bad}"]`)?.classList.add('bad'); return; }
+    if (setT === 'hours' && v('close') <= v('open')) { $('msErr').textContent = "La fermeture doit être après l'ouverture"; return; }
+    for (const k of keys) setCfg(k, v(k));
+    if (setT === 'hours') setCfg('rest', draft.rest.join(','));
+    if (setT === 'disc') setCfg('disc', draft.disc.join(','));
+    applyConf(); back(); renderSet(); renderRing(); toast('Réglage enregistré'); sync();
+  });
+  $('navSet').addEventListener('click', () => { if (openTab($('reglages'))) renderSet(); });
+  $('setClose').addEventListener('click', back);
+  applyConf();
 
   renderChips(); renderList(); chipInView(false); // after MENU and the icons exist
 

@@ -12,7 +12,8 @@ const TABLES = {
   orders: {name: SHEET, keys: KEYS, head: HEAD},
   exp: {name: 'Dépenses', keys: ['id', 'created', 'day', 'category', 'amount', 'note', 'item', 'makes', 'donuts'], head: ['ID', 'Créée le', 'Jour', 'Catégorie', 'Montant', 'Note', 'Article', 'Fait (donuts)', 'Pour les donuts']},
   waste: {name: 'Invendus', keys: ['id', 'created', 'day', 'count'], head: ['ID', 'Créée le', 'Jour', 'Donuts invendus']},
-  menu: {name: 'Donuts', keys: ['id', 'created', 'name', 'price', 'color'], head: ['ID', 'Créé le', 'Nom', 'Prix', 'Couleur']}
+  menu: {name: 'Donuts', keys: ['id', 'created', 'name', 'price', 'color'], head: ['ID', 'Créé le', 'Nom', 'Prix', 'Couleur']},
+  conf: {name: 'Réglages', keys: ['id', 'created', 'value'], head: ['Réglage', 'Créé le', 'Valeur']}
 };
 
 function sheet_(t) {
@@ -37,6 +38,9 @@ function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({error: 'json'}); }
   if (body.token !== TOKEN) return out_({error: 'auth'});
+
+  // Link to this Sheet, for the app's settings screen
+  if (body.action === 'url') return out_({url: SpreadsheetApp.getActive().getUrl()});
 
   const t = TABLES[body.sheet || 'orders'];
   if (!t) return out_({error: 'sheet'});
