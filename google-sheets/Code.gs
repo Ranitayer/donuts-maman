@@ -1,0 +1,61 @@
+// Google Apps Script for the "Donuts Maman" Google Sheet.
+// Paste into Extensions > Apps Script, put your private code below, then
+// Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+// The code is the only lock: keep it out of GitHub.
+const TOKEN = 'COLLE_TON_CODE_ICI';
+
+const SHEET = 'Commandes';
+const KEYS = ['id', 'created', 'day', 'time', 'name', 'phone', 'address', 'count', 'items', 'subtotal', 'discount', 'delivery', 'total', 'status'];
+const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adresse', 'Donuts', 'Détail', 'Sous-total', 'Remise', 'Livraison', 'Total', 'Statut'];
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(SHEET);
+  if (!sh) { sh = ss.insertSheet(SHEET); sh.appendRow(HEAD); sh.setFrozenRows(1); }
+  return sh;
+}
+
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Text is stored with a leading ' so Sheets keeps it as typed: phone numbers keep their 0,
+// dates stay plain text, and a name starting with = never runs as a formula.
+function cell_(v) {
+  return typeof v === 'number' ? v : "'" + String(v == null ? '' : v);
+}
+
+function doPost(e) {
+  let body;
+  try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({error: 'json'}); }
+  if (body.token !== TOKEN) return out_({error: 'auth'});
+
+  const sh = sheet_();
+  if (body.action === 'add') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const last = sh.getLastRow();
+      const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
+      (body.orders || []).forEach(o => {
+        if (ids.indexOf(String(o.id)) === -1) sh.appendRow(KEYS.map(k => cell_(o[k])));
+      });
+    } finally {
+      lock.releaseLock();
+    }
+    return out_({ok: true});
+  }
+
+  if (body.action === 'list') {
+    const rows = sh.getDataRange().getDisplayValues().slice(1);
+    const num = ['count', 'subtotal', 'discount', 'delivery', 'total'];
+    const orders = rows.filter(r => r[0]).map(r => {
+      const o = {};
+      KEYS.forEach((k, i) => { o[k] = num.indexOf(k) > -1 ? Number(String(r[i]).replace(/[^\d.-]/g, '')) || 0 : r[i]; });
+      return o;
+    });
+    return out_({orders: orders});
+  }
+
+  return out_({error: 'action'});
+}
