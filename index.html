@@ -903,6 +903,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadWorker) return; if (layers.length) stale = true; else location.reload(); });
   }
 
+  // "Today" is fixed when the app opens: reload once the date has changed (e.g. left open overnight)
+  const openedOn = iso(new Date());
+  const newDay = () => { if (iso(new Date()) === openedOn) return; if (layers.length) stale = true; else location.reload(); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') newDay(); });
+  setInterval(newDay, 60000);
+
   // Reload by itself when a new version is pushed: compare the page's ETag every 30 s and on reopen
   let tag;
   const check = async () => {
