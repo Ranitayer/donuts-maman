@@ -31,25 +31,46 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .page{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 104px)}
 .card{background:var(--card);border-radius:22px}
 /* page 1 */
-.rb{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
-.ring{position:relative;width:min(100cqw,100cqh,210px);aspect-ratio:1;container-type:inline-size}
+.hero{flex:1;min-height:0;container-type:size;display:flex;align-items:center;gap:14px}
+.ring{position:relative;width:min(100cqh,48cqw,190px);aspect-ratio:1;container-type:inline-size;flex:none}
 .ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .ring>svg circle{fill:none;stroke-width:22}
 .trk{stroke:#1a1a1a}
 .arc{stroke:var(--or);stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.22,1,.36,1)}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.tot{font-size:clamp(26px,17cqi,50px);font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
-.goal{margin-top:6px;color:var(--or);font-size:clamp(13px,6cqi,16px);font-weight:500}
-@container (max-width:170px){.goal .x{display:none}}
-.week{padding:14px 16px 10px;flex:none}
-.wh{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
-.wh b{color:var(--or);font-weight:500}
-.bars{display:flex;align-items:flex-end;gap:8px;height:clamp(56px,12dvh,96px);margin-top:8px}
-.bars div{flex:1;background:#2a2a2a;border-radius:7px;height:4px;transition:height 1s cubic-bezier(.22,1,.36,1)}
-.bars div.today{background:var(--or)}
-.days{display:flex;gap:8px;margin-top:4px}
-.days span{flex:1;text-align:center;font-size:13px;color:#666}
-.days span.today{color:var(--or)}
+.tot{font-size:clamp(18px,19cqi,40px);font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.goal{margin-top:4px;color:var(--or);font-size:clamp(12px,8cqi,15px);font-weight:500}
+.day{flex:1;display:flex;flex-direction:column;gap:8px}
+.dm{background:var(--or);color:var(--or-ink);border-radius:18px;padding:9px 14px;transition:background .3s,color .3s}
+.dm small{display:block;font-size:13px;font-weight:500;color:#6b2f05;transition:color .3s}
+.dm b{display:block;font-size:clamp(20px,8cqw,28px);font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dm.fut{background:var(--or-bg);color:var(--or);box-shadow:inset 0 0 0 2px #3a2410}
+.dm.fut small{color:#b86a30}
+.ds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ds div{background:var(--card);border-radius:16px;padding:7px 12px}
+.ds b{display:block;font-size:20px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+.ds small{color:var(--mute);font-size:13px}
+.week{padding:10px 10px 8px;flex:none;overflow:hidden;touch-action:pan-y;user-select:none}
+.wh{display:flex;align-items:center;gap:4px}
+.wh .t{flex:1;font-size:15px;font-weight:500}
+.wh b{color:var(--or);font-size:14px;font-weight:500;white-space:nowrap}
+.arr{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;color:#777;flex:none}
+.arr .i{width:18px;height:18px}
+.arr:active{background:#1c1c1c}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px;padding:0 4px;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .35s}
+.dy{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border-radius:12px;transition:transform .15s,background .2s}
+.dy:active{transform:scale(.92)}
+.dy.sel{background:#1c1c1c}
+.dy .bar{width:70%;height:clamp(46px,9dvh,80px);display:flex;align-items:flex-end}
+.dy .bar i{display:block;width:100%;height:4px;background:#2c2c2c;border-radius:7px;transition:height .8s cubic-bezier(.22,1,.36,1),background .2s}
+.dy.fut .bar i{background:none;box-shadow:inset 0 0 0 2px #333}
+.dy.sel .bar i{background:#e9e9e9}
+.dy.today .bar i{background:var(--or)}
+.dy.fut.sel .bar i{background:none;box-shadow:inset 0 0 0 2px var(--or)}
+.dy span{font-size:11px;color:#666;line-height:1.15;text-align:center}
+.dy span b{display:block;font-size:14px;font-weight:500;color:#999}
+.dy.sel span b{color:var(--ink)}
+.dy.today span,.dy.today span b{color:var(--or)}
 .nh{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);flex:none}
 .nh .i{width:18px;height:18px;color:var(--or)}
 .nh b{margin-left:auto;background:var(--or);color:var(--or-ink);font-size:12px;font-weight:600;min-width:22px;height:22px;border-radius:99px;display:grid;place-items:center;padding:0 6px}
@@ -100,7 +121,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .nav .plus.spin{transform:rotate(90deg) scale(1.06)}
 .up{opacity:0;transform:translateY(14px);animation:up .55s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes up{to{opacity:1;transform:none}}
-@media (max-height:700px){.nt{padding:7px 12px}.nt .ni{width:34px;height:34px}.nh{display:none}.hint span{display:none}.week{padding:10px 14px 8px}}
+@media (max-height:700px){.nt{padding:7px 12px}.nt .ni{width:34px;height:34px}.nh{display:none}.hint span{display:none}}
+@media (max-width:380px){.wh b{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.up{opacity:1;transform:none}}
 </style>
 </head>
@@ -108,15 +130,24 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <main class="pages" id="pages">
 
   <section class="page" id="p1" aria-label="Accueil">
-    <div class="rb up"><div class="ring" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
-      <svg viewBox="0 0 260 260" aria-hidden="true"><circle class="trk" cx="130" cy="130" r="112"/><circle class="arc" id="arc" cx="130" cy="130" r="112"/></svg>
-      <div class="mid"><div class="tot" id="tot">0</div><div class="goal"><span id="pct">0</span> %<span class="x"> de l'objectif</span></div></div>
-    </div></div>
+    <div class="hero up">
+      <div class="ring" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
+        <svg viewBox="0 0 260 260" aria-hidden="true"><circle class="trk" cx="130" cy="130" r="112"/><circle class="arc" id="arc" cx="130" cy="130" r="112"/></svg>
+        <div class="mid"><div class="tot" id="tot">0</div><div class="goal"><span id="pct">0</span> %</div></div>
+      </div>
+      <div class="day" aria-live="polite">
+        <div class="dm" id="dm"><small id="dLbl">Aujourd'hui</small><b><span id="dMoney">0</span> DA</b></div>
+        <div class="ds"><div><b id="dOrd">0</b><small>cmd</small></div><div><b id="dDon">0</b><small>donuts</small></div></div>
+      </div>
+    </div>
 
-    <div class="card week up" style="animation-delay:.1s">
-      <div class="wh"><span>Cette semaine</span><b>+18 %</b></div>
-      <div class="bars" id="bars"></div>
-      <div class="days" id="days"></div>
+    <div class="card week up" style="animation-delay:.1s" id="week">
+      <div class="wh">
+        <button class="arr" id="prevW" aria-label="Semaine précédente"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <span class="t" id="wTitle"></span><b id="wTot"></b>
+        <button class="arr" id="nextW" aria-label="Semaine suivante"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="wk" id="wk"></div>
     </div>
 
     <div class="nh up" style="animation-delay:.16s"><svg class="i" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1"/></svg>Notifications<b id="ncount">0</b></div>
@@ -148,7 +179,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 {
   // Sample values until real data exists
   const TOTAL = 48750, GOAL_PCT = 64;
-  const WEEK = [4200, 5600, 3500, 6800, 5100, 4600, 7400]; // DA per day, last = today
   const ORDERS = { // key = days from today
     0: [['14h','Karim','3 premium','done'],['16h','Amina','10 mix','next'],['18h','Sara','12 simples'],['19h','Yacine','6 premium']],
     1: [['10h','Nadia','6 simples'],['17h','Rachid','4 premium']],
@@ -165,30 +195,109 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const $ = id => document.getElementById(id);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fmt = n => Math.round(n).toLocaleString('fr-FR');
+  const countTo = (el, v, pre, ms) => {
+    const tok = el.tok = {};
+    if (still) { el.textContent = pre + fmt(v); return; }
+    const from = +(el.dataset.v || 0), t0 = performance.now();
+    el.dataset.v = v;
+    const step = t => {
+      if (el.tok !== tok) return;
+      const p = Math.min((t - t0) / ms, 1), e = 1 - (1 - p) ** 3;
+      el.textContent = pre + fmt(from + (v - from) * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
   const dayAt = off => { const d = new Date(); d.setDate(d.getDate() + off); return d; };
 
   // Ring + counter
   const C = 2 * Math.PI * 112, arc = $('arc');
   arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C;
 
-  // Week bars, oldest to today
-  const max = Math.max(...WEEK);
-  $('bars').innerHTML = WEEK.map((_, i) => `<div class="${i === 6 ? 'today' : ''}"></div>`).join('');
-  $('days').innerHTML = WEEK.map((_, i) => `<span class="${i === 6 ? 'today' : ''}">${dayAt(i - 6).toLocaleDateString('fr-FR', {weekday: 'narrow'})}</span>`).join('');
-
   setTimeout(() => {
     arc.style.strokeDashoffset = C * (1 - GOAL_PCT / 100);
-    [...$('bars').children].forEach((b, i) => b.style.height = Math.max(6, WEEK[i] / max * 100) + '%');
-    if (still) { $('tot').textContent = fmt(TOTAL); $('pct').textContent = GOAL_PCT; return; }
-    const t0 = performance.now();
-    const step = t => {
-      const p = Math.min((t - t0) / 1600, 1), e = 1 - (1 - p) ** 3;
-      $('tot').textContent = fmt(TOTAL * e);
-      $('pct').textContent = Math.round(GOAL_PCT * e);
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+    countTo($('tot'), TOTAL, '', 1600);
+    countTo($('pct'), GOAL_PCT, '', 1600);
   }, 250);
+
+  // Week panel: tap a day to see its numbers, swipe or arrows to change week
+  const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const diffDays = (a, b) => Math.round((a - b) / 864e5);
+  const monday = d => addDays(d, -((d.getDay() + 6) % 7));
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  const PRICE = {simple: 100, premium: 150, mix: 125};
+  const rnd = n => { const x = Math.sin(n) * 10000; return x - Math.floor(x); };
+  // Sample day data until real data exists: past days are made up, future days come from ORDERS
+  const dayData = d => {
+    const off = diffDays(d, TODAY);
+    if (off === 0) return {money: 4350, orders: 9, donuts: 64};
+    if (off > 0) {
+      const l = ORDERS[off] || [];
+      let donuts = 0, money = 0;
+      l.forEach(o => { const n = parseInt(o[2]); donuts += n; money += n * (PRICE[o[2].split(' ')[1].replace(/s$/, '')] || 125); });
+      return {money, orders: l.length, donuts, fut: true};
+    }
+    const seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+    const orders = 4 + Math.floor(rnd(seed) * 10), donuts = orders * (5 + Math.floor(rnd(seed + 1) * 4));
+    return {money: Math.round(donuts * (110 + rnd(seed + 2) * 30) / 50) * 50, orders, donuts};
+  };
+  // A week belongs to the month of its Thursday, so Mon 30 Nov - Sun 6 Dec is "Décembre · semaine 1"
+  const weekTitle = mon => { const th = addDays(mon, 3); return cap(th.toLocaleDateString('fr-FR', {month: 'long'})) + ' · semaine ' + Math.ceil(th.getDate() / 7); };
+  const dayLabel = d => {
+    const off = diffDays(d, TODAY);
+    const name = off === 0 ? "Aujourd'hui" : off === -1 ? 'Hier' : off === 1 ? 'Demain'
+      : cap(d.toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric', month: 'short'}).replace('.', ''));
+    return off > 0 ? name + ' · prévu' : name;
+  };
+
+  let wOff = 0, selIdx = (TODAY.getDay() + 6) % 7, days = [];
+  const showDay = () => {
+    const d = days[selIdx], x = dayData(d);
+    [...$('wk').children].forEach((b, i) => { b.classList.toggle('sel', i === selIdx); b.setAttribute('aria-pressed', i === selIdx); });
+    $('dLbl').textContent = dayLabel(d);
+    $('dm').classList.toggle('fut', !!x.fut);
+    countTo($('dMoney'), x.money, x.fut || !x.money ? '' : '+', 500);
+    countTo($('dOrd'), x.orders, '', 500);
+    countTo($('dDon'), x.donuts, '', 500);
+  };
+  const renderWeek = dir => {
+    const mon = addDays(monday(TODAY), wOff * 7);
+    days = [...Array(7)].map((_, i) => addDays(mon, i));
+    const data = days.map(dayData), max = Math.max(1, ...data.map(x => x.money));
+    const done = data.filter(x => !x.fut).reduce((t, x) => t + x.money, 0);
+    $('wTitle').textContent = weekTitle(mon);
+    $('wTot').textContent = done ? fmt(done) + ' DA' : 'Prévu ' + fmt(data.reduce((t, x) => t + x.money, 0)) + ' DA';
+    $('wk').innerHTML = days.map((d, i) => {
+      const off = diffDays(d, TODAY);
+      return `<button class="dy${off === 0 ? ' today' : ''}${off > 0 ? ' fut' : ''}" data-i="${i}" aria-label="${d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'})}"><span class="bar"><i></i></span><span>${d.toLocaleDateString('fr-FR', {weekday: 'narrow'})}<b>${d.getDate()}</b></span></button>`;
+    }).join('');
+    if (wOff === 0) selIdx = (TODAY.getDay() + 6) % 7;
+    showDay();
+    const wk = $('wk');
+    if (dir && !still) {
+      wk.style.transition = 'none'; wk.style.transform = `translateX(${dir * 48}px)`; wk.style.opacity = 0;
+      wk.offsetWidth;
+      wk.style.transition = ''; wk.style.transform = ''; wk.style.opacity = '';
+    }
+    setTimeout(() => [...wk.children].forEach((b, i) => b.querySelector('i').style.height = Math.max(6, data[i].money / max * 100) + '%'), 60);
+  };
+  const go = step => { wOff += step; renderWeek(step); };
+  $('prevW').addEventListener('click', () => go(-1));
+  $('nextW').addEventListener('click', () => go(1));
+  let x0 = null, swiped = false;
+  $('week').addEventListener('pointerdown', e => { x0 = e.clientX; swiped = false; });
+  $('week').addEventListener('pointerup', e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 45) { swiped = true; go(dx < 0 ? 1 : -1); }
+  });
+  $('week').addEventListener('pointercancel', () => { x0 = null; });
+  $('wk').addEventListener('click', e => {
+    const b = e.target.closest('.dy'); if (!b || swiped) return;
+    selIdx = +b.dataset.i; showDay();
+  });
+  renderWeek(0);
 
   // Notifications: at most 3 on the home screen, most urgent first
   const NOTIFS = [
