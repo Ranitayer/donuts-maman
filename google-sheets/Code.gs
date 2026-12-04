@@ -11,7 +11,8 @@ const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adr
 const TABLES = {
   orders: {name: SHEET, keys: KEYS, head: HEAD},
   exp: {name: 'Dépenses', keys: ['id', 'created', 'day', 'category', 'amount', 'note', 'item', 'makes', 'donuts'], head: ['ID', 'Créée le', 'Jour', 'Catégorie', 'Montant', 'Note', 'Article', 'Fait (donuts)', 'Pour les donuts']},
-  waste: {name: 'Invendus', keys: ['id', 'created', 'day', 'count'], head: ['ID', 'Créée le', 'Jour', 'Donuts invendus']}
+  waste: {name: 'Invendus', keys: ['id', 'created', 'day', 'count'], head: ['ID', 'Créée le', 'Jour', 'Donuts invendus']},
+  menu: {name: 'Donuts', keys: ['id', 'created', 'name', 'price', 'color'], head: ['ID', 'Créé le', 'Nom', 'Prix', 'Couleur']}
 };
 
 function sheet_(t) {
@@ -108,7 +109,7 @@ function doPost(e) {
 
   if (body.action === 'list') {
     const rows = sh.getDataRange().getDisplayValues().slice(1);
-    const num = ['count', 'subtotal', 'discount', 'delivery', 'total', 'amount', 'makes'];
+    const num = ['count', 'subtotal', 'discount', 'delivery', 'total', 'amount', 'makes', 'price'];
     const orders = rows.filter(r => r[0]).map(r => {
       const o = {};
       KEYS.forEach((k, i) => { o[k] = num.indexOf(k) > -1 ? Number(String(r[i]).replace(/[^\d.-]/g, '')) || 0 : r[i]; });
