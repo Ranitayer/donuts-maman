@@ -1165,17 +1165,22 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const wmax = Math.max(...wd), best = wmax ? wd.indexOf(wmax) : -1;
     const WD = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
     const made = donuts + x.wasted;
-    // Real profit: sales minus what the sold donuts cost in ingredients (today's ingredient prices, from the Panier recipes)
-    const rows = Object.entries(by).map(([name, c]) => { const m = MENU.find(([k]) => k === name), cost = m ? recipe(name).cost : 0;
-      return {name, c, col: m?.[2] || '#888', cost: c * cost, gain: m ? c * (m[1] - cost) : 0, known: !!m}; });
-    const ingr = rows.reduce((t, r) => t + r.cost, 0), real = x.sales - ingr;
+    // Real profit: sales minus what the sold donuts cost in ingredients, at the prices of the day each order was sold
+    const acc = {}, memo = {};
+    for (const o of x.sold) for (const t of String(o.items || '').split(',')) {
+      const c = parseInt(t), name = t.trim().replace(/^\d+\s*/, ''), m = MENU.find(([k]) => k === name);
+      if (!(c > 0) || !name) continue;
+      const cost = m ? (memo[name + o.day] ??= costAt(name, o.day)) : 0, r = acc[name] ??= {name, c: 0, col: m?.[2] || '#888', cost: 0, gain: 0, known: !!m};
+      r.c += c; r.cost += c * cost; if (m) r.gain += c * (m[1] - cost);
+    }
+    const rows = Object.values(acc), ingr = rows.reduce((t, r) => t + r.cost, 0), real = x.sales - ingr;
     const rank = rows.filter(r => r.known).sort((a, b) => b.gain - a.gain).slice(0, 5);
     $('bento').innerHTML = `
       <div class="card bt w"><small>${top.length ? 'Les plus vendus' : 'Les plus vendus · pas encore de ventes'}</small>${top.length ? `<div class="stars">${stars}</div>` : ''}</div>
       <div class="card bt w"><div class="hd"><small>Ce que les ventes rapportent</small><b>${rank.length ? esc(rank[0].name) + ' en tête' : dash}</b></div>
         <div class="rg"><span><small>Ingrédients utilisés</small><b class="${ingr ? 'rd' : ''}">${ingr ? '−' + fmt(ingr) : '0'}</b></span><span><small>Bénéfice réel</small><b class="${real < 0 ? 'rd' : 'gr'}">${n ? fmt(real) + ' DA' : dash}</b></span></div>
         ${rank.length ? `<div class="dl">${rank.map(r => `<span><i style="background:${esc(r.col)}"></i>${esc(r.name)} <small>${r.c} × ${fmt(r.gain / r.c)} DA</small><em>+${fmt(r.gain)} DA</em></span>`).join('')}</div>` : ''}
-        <div class="nt">Ventes moins le coût des ingrédients de chaque donut vendu, aux prix actuels.</div></div>
+        <div class="nt">Ventes moins le coût des ingrédients de chaque donut vendu, aux prix du jour de la vente.</div></div>
       <div class="card bt"><small>Commande moyenne</small><b>${n ? fmt(x.sales / n) + ' DA' : dash}</b></div>
       <div class="card bt"><small>Donuts par commande</small><b>${n ? (Math.round(donuts / n * 10) / 10).toLocaleString('fr-FR') : dash}</b></div>
       <div class="card bt"><small>Remises données</small><b class="${disc ? 'rd' : ''}">${disc ? '−' + fmt(disc) : '0'}</b></div>
@@ -1245,6 +1250,20 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const uses = (e, n) => e.donuts === 'Tous' || String(e.donuts).split(', ').includes(n);
   const per1 = e => e.amount / e.makes;
   const da = v => (Math.abs(v) >= 10 ? fmt(Math.round(v)) : String(Math.round(v * 10) / 10).replace('.', ',')) + ' DA';
+  // A donut's ingredient cost on a given day: each ingredient's last price known that day (or its first price, if entered later)
+  const costAt = (n, day) => {
+    let t = 0;
+    for (const e of kits()) if (uses(e, n)) {
+      const k = key(e.item); let best = null, first = null;
+      for (const x of expenses) {
+        if (x.deleted || !x.item || key(x.item) !== k || !(x.makes > 0)) continue;
+        if (!first || x.day < first.day) first = x;
+        if (x.day <= day && (!best || x.day > best.day || (x.day === best.day && String(x.created) > String(best.created)))) best = x;
+      }
+      t += per1(best || first);
+    }
+    return t;
+  };
   const recipe = n => { const l = kits().filter(e => uses(e, n)); return {l, cost: l.reduce((t, e) => t + per1(e), 0)}; };
   let kSel = null;
   const renderKit = () => {
