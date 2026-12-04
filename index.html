@@ -236,6 +236,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .sw{display:flex;flex-wrap:wrap;gap:10px}
 .sw button{width:40px;height:40px;border-radius:50%}
 .sw button.on{box-shadow:0 0 0 3px #111,0 0 0 5px var(--or)}
+[hidden]{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{height:42px;padding:0 15px;border-radius:99px;background:#1c1c1c;font-size:15px;font-weight:500;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:background .2s,color .2s,transform .2s}
+.chips button.on{background:var(--or);color:var(--or-ink)}
+.chips button.hold{transform:scale(.92)}
+.kq{font-size:13px;color:var(--mute);margin:-4px 2px 10px}
+.buyfab{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 104px);height:56px;border-radius:18px;background:var(--or);color:var(--or-ink);font-size:17px;font-weight:600;box-shadow:0 8px 28px #000;z-index:1;animation:up .3s cubic-bezier(.22,1,.36,1)}
+#panScroll.buying{padding-bottom:76px}
+.mini .bq{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);font-size:16px}
+.bq span{display:flex;flex-direction:column}.bq small{color:var(--mute);font-size:13px}
+.mini .bq input{width:86px;flex:none;text-align:center}
 .kh{margin:22px 2px 8px;font-size:14px;font-weight:500;color:var(--mute)}
 #kCar{margin-top:2px}
 #kRc{margin-top:10px}
@@ -248,13 +259,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .buy .pills button{height:40px;padding:0 14px}
 .bper{font-size:15px;color:var(--ink);min-height:20px}
 .bper small{color:var(--mute)}
-.kg{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 0}
-.kg .ke{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 4px 10px 14px;text-align:start}
-.kg .rb{width:46px;height:46px;flex:none;border-radius:15px;background:var(--or-bg);color:var(--or);display:grid;place-items:center}
-.kg .rb:active{transform:scale(.9)}
-.kg .rb .i{width:22px;height:22px}
-.kg .tx{flex:1;min-width:0}.kg .tx b{display:block;font-weight:500}.kg .tx small{color:var(--mute);font-size:13px}
-.kg .am{font-weight:500;white-space:nowrap;color:var(--or)}
 .plist h4{margin:2px 2px 0;font-size:14px;font-weight:500;color:var(--mute)}
 .plist h4:not(:first-child){margin-top:12px}
 .ex{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 14px}
@@ -423,30 +427,31 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="wscroll" id="panScroll">
   <div class="car" id="kCar"></div>
   <div class="rc" id="kRc" aria-live="polite"></div>
-  <h4 class="kh" id="buyH">Ingrédient</h4>
+  <h4 class="kh">Mes ingrédients</h4>
+  <div class="kq">Touchez ce que vous avez acheté · maintenez pour modifier</div>
+  <div class="plist" id="kList"></div>
+  <h4 class="kh" id="buyH">Nouvel ingrédient</h4>
   <form class="buy" id="buy" novalidate>
-    <div class="pills" id="bItems"></div>
-    <label id="bNameL">Article<input id="bName" maxlength="40" placeholder="Nutella 3 kg"></label>
+    <label>Nom<input id="bName" maxlength="40" placeholder="Nutella 3 kg"></label>
     <label>Prix (DA)<input id="bAmt" type="number" inputmode="numeric" min="1" placeholder="4800"></label>
     <label>Ça fait combien de donuts ?<input id="bMakes" type="number" inputmode="numeric" min="1" placeholder="100"></label>
     <div class="q">Pour quels donuts ?</div>
     <div class="pills" id="bFor"></div>
     <div class="bper" id="bPer" aria-live="polite"></div>
     <div class="er" id="bErr"></div>
-    <button class="ok" type="submit">Enregistrer l'ingrédient</button>
+    <button class="ok" type="submit" id="bOk">Enregistrer l'ingrédient</button>
+    <button type="button" class="act" id="bCancel" hidden>Annuler</button>
   </form>
-  <h4 class="kh">Mes ingrédients</h4>
-  <div class="plist" id="kList"></div>
   </div>
+  <button class="buyfab" id="kBuyGo" hidden></button>
 </section>
-<form class="mini" id="mBuy" novalidate aria-labelledby="rbT">
-  <h3 id="rbT"></h3>
-  <div class="q" id="rbU"></div>
-  <label>Combien j'en ai acheté ?<input id="rbN" type="number" inputmode="numeric" min="1" value="1"></label>
+<form class="mini" id="mBuy" novalidate>
+  <h3>Combien j'en ai acheté ?</h3>
+  <div id="rbList" style="display:flex;flex-direction:column;gap:10px"></div>
   <div class="pills" id="rbDay"></div>
   <div class="bper" id="rbTot" aria-live="polite"></div>
   <div class="er" id="rbErr"></div>
-  <button class="ok" type="submit">Acheter</button>
+  <button class="ok" type="submit">Ajouter aux dépenses</button>
 </form>
 <form class="mini" id="mDonut" novalidate>
   <h3 id="dT">Nouveau donut</h3>
@@ -1175,7 +1180,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // Ingredient records live in the expenses list: category REF = its price and how many donuts it makes (entered once),
   // any other category = a real purchase. Cost per donut uses the item's latest record; buying counts in units of its latest reference.
   const key = t => t.trim().toLowerCase();
-  const CART = '<svg class="i" viewBox="0 0 24 24"><path d="M3 10h18l-1.7 8.5a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5zM7 10l3-6M17 10l-3-6M12 13v4M10 15h4"/></svg>';
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const latest = keep => {
     const m = new Map();
@@ -1207,15 +1211,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
           `<div class="ln tt"><span>Gain par donut</span><span>${da(price - r.cost)}</span></div>`
         : `<div class="em">Rien encore pour ce donut.</div>`) + `<div class="em"><button type="button" id="kGo">+ Ingrédient pour ${esc(kSel)}</button> · <button type="button" id="kEdit">Modifier</button></div>`;
     }
-    const list = kits(), bought = latest(isSpend);
-    // Tap a row to change its price; the basket asks how many were bought
-    const row = e => { const u = unitOf(key(e.item)), b = bought.get(key(e.item));
-      return `<div class="card kg"><button class="ke" data-k="${esc(key(e.item))}"><span class="tx"><b>${esc(e.item)}</b><small>${fmt(u.amount)} DA pour ${fmt(u.makes)} donuts${b ? ' · acheté ' + esc(dayLabel(new Date(b.day + 'T00:00')).toLowerCase()) : ''}</small></span><span class="am">${da(per1(e))}</span></button><button class="rb" data-r="${esc(key(e.item))}" aria-label="Acheter ${esc(e.item)}">${CART}</button></div>`; };
+    const list = kits();
+    const chips = l => '<div class="chips">' + l.map(e => { const k = key(e.item), on = kBuy.has(k);
+      return `<button data-k="${esc(k)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(e.item)}</button>`; }).join('') + '</div>';
     const all = list.filter(e => e.donuts === 'Tous'), some = list.filter(e => e.donuts !== 'Tous'), lost = some.filter(e => !MENU.some(([n]) => uses(e, n)));
-    $('kList').innerHTML = list.length ? (all.length ? '<h4>Pour tous les donuts</h4>' + all.map(row).join('') : '') +
-        MENU.filter(([n]) => some.some(e => uses(e, n))).map(([n]) => `<h4>Pour ${esc(n)}</h4>` + some.filter(e => uses(e, n)).map(row).join('')).join('') +
-        (lost.length ? '<h4>Autres</h4>' + lost.map(row).join('') : '')
+    $('kList').innerHTML = list.length ? (all.length ? '<h4>Pour tous les donuts</h4>' + chips(all) : '') +
+        MENU.filter(([n]) => some.some(e => uses(e, n))).map(([n]) => `<h4>Pour ${esc(n)}</h4>` + chips(some.filter(e => uses(e, n)))).join('') +
+        (lost.length ? '<h4>Autres</h4>' + chips(lost) : '')
       : '<div class="calm">Vos ingrédients apparaîtront ici</div>';
+    for (const k of kBuy) if (!list.some(e => key(e.item) === k)) kBuy.delete(k);
+    $('kBuyGo').hidden = !kBuy.size; $('kBuyGo').textContent = `Acheter (${kBuy.size})`;
+    $('panScroll').classList.toggle('buying', kBuy.size > 0);
     renderBuy();
   };
   $('kCar').addEventListener('click', e => {
@@ -1228,14 +1234,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     if (e.target.id === 'kGo') { pickItem(''); bFor = new Set([kSel]); renderBuy(); $('buyH').scrollIntoView({behavior: 'smooth'}); setTimeout(() => $('bName').focus({preventScroll: true}), 400); }
   });
 
-  // Ingredient form: a name (known ones come back filled), its price, how many donuts it makes, for which donuts. Not money spent.
-  let bItem = null, bFor = new Set(), bAll = false; // bItem = key of a known item, null = new; bAll = every donut, future ones too
+  // Ingredient form: new, or an existing one held down in the list (name, price, how many donuts, which donuts). Not money spent.
+  let bItem = null, bFor = new Set(), bAll = false; // bItem = key of the item being changed, null = new; bAll = every donut, future ones too
   const renderBuy = () => {
-    const list = kits();
-    if (bItem && !list.some(e => key(e.item) === bItem)) bItem = null;
-    $('bItems').innerHTML = list.map(e => `<button type="button" data-k="${esc(key(e.item))}" class="${key(e.item) === bItem ? 'on' : ''}">${esc(e.item)}</button>`).join('') +
-      `<button type="button" data-k="" class="${bItem ? '' : 'on'}">+ Nouveau</button>`;
-    $('bNameL').hidden = !!bItem;
+    if (bItem && !kits().some(e => key(e.item) === bItem)) pickItem('');
+    $('buyH').textContent = bItem ? "Modifier l'ingrédient" : 'Nouvel ingrédient';
+    $('bOk').textContent = bItem ? 'Enregistrer' : "Enregistrer l'ingrédient"; $('bCancel').hidden = !bItem;
     $('bFor').innerHTML = `<button type="button" data-f="*" class="${bAll ? 'on' : ''}" aria-pressed="${bAll}">Tous</button>` +
       MENU.map(([n]) => { const on = bAll || bFor.has(n); return `<button type="button" data-f="${esc(n)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(n)}</button>`; }).join('');
     showPer();
@@ -1247,13 +1251,14 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const pickItem = k => {
     bItem = k || null;
     const e = bItem && unitOf(bItem);
-    if (e) { $('bAmt').value = e.amount; $('bMakes').value = e.makes; bAll = e.donuts === 'Tous'; bFor = new Set(bAll ? [] : String(e.donuts).split(', ')); }
-    else { $('bName').value = ''; $('bAmt').value = ''; $('bMakes').value = ''; bAll = false; bFor = new Set(); }
+    if (e) { $('bName').value = e.item; $('bAmt').value = e.amount; $('bMakes').value = e.makes; bAll = e.donuts === 'Tous'; bFor = new Set(bAll ? [] : String(e.donuts).split(', ')); }
+    else { bItem = null; $('bName').value = ''; $('bAmt').value = ''; $('bMakes').value = ''; bAll = false; bFor = new Set(); }
+    for (const id of ['bName', 'bAmt', 'bMakes']) $(id).classList.remove('bad');
     $('bErr').textContent = ''; renderBuy();
   };
   $('buy').addEventListener('click', e => {
     const b = e.target.closest('button[type=button]'); if (!b) return;
-    if ('k' in b.dataset) return pickItem(b.dataset.k);
+    if (b.id === 'bCancel') return pickItem('');
     const f = b.dataset.f;
     if (f === '*') { bAll = !bAll; bFor = new Set(); }
     else if (bAll) { bAll = false; bFor = new Set(MENU.map(([n]) => n).filter(n => n !== f)); }
@@ -1263,52 +1268,79 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   for (const id of ['bName', 'bAmt', 'bMakes']) $(id).addEventListener('input', () => { $(id).classList.remove('bad'); $('bErr').textContent = ''; showPer(); });
   $('buy').addEventListener('submit', e => {
     e.preventDefault();
-    const known = bItem && kits().find(x => key(x.item) === bItem);
-    const name = known ? known.item : $('bName').value.trim();
+    const name = $('bName').value.trim().replace(/\s+/g, ' ');
     const amt = Math.round(+$('bAmt').value), mk = Math.round(+$('bMakes').value);
     const pick = MENU.map(([n]) => n).filter(n => bFor.has(n));
     const bad = (id, t) => { $(id).classList.add('bad'); $('bErr').textContent = t; };
     if (!name) return bad('bName', "Écrivez l'ingrédient");
+    const twin = kits().find(x => key(x.item) === key(name));
+    if (bItem && twin && key(twin.item) !== bItem) return bad('bName', 'Cet ingrédient existe déjà');
     if (!(amt > 0 && amt < 1e8)) return bad('bAmt', 'Écrivez le prix');
     if (!(mk > 0 && mk < 1e6)) return bad('bMakes', 'Combien de donuts ça fait ?');
     if (!bAll && !pick.length) { $('bErr').textContent = 'Choisissez au moins un donut'; return; } // an ingredient must serve a donut
-    const twin = kits().find(x => key(x.item) === key(name)); // a "new" name that already exists keeps its spelling
-    expenses.push({id: newId(), created: new Date().toISOString(), day: iso(TODAY), category: REF, amount: amt, note: '',
-      item: twin ? twin.item : name, makes: mk, donuts: bAll ? 'Tous' : pick.join(', ')});
+    const item = bItem ? name : twin ? twin.item : name, donuts = bAll ? 'Tous' : pick.join(', ');
+    if (bItem && item !== unitOf(bItem).item) { // renamed: every record follows, past purchases included
+      for (const x of expenses) if (!x.deleted && x.item && key(x.item) === bItem) { x.item = item; x.dirty = true; }
+      if (kBuy.delete(bItem)) kBuy.add(key(item));
+    }
+    const u = unitOf(key(item));
+    if (!u || u.amount !== amt || u.makes !== mk || u.donuts !== donuts) // a new reference only when something changed
+      expenses.push({id: newId(), created: new Date().toISOString(), day: iso(TODAY), category: REF, amount: amt, note: '', item, makes: mk, donuts});
     store.set('donuts.exp', expenses);
     if (!bAll && !pick.includes(kSel)) kSel = pick[0];
-    pickItem(''); renderKit();
-    $('panScroll').scrollTo({top: 0, behavior: 'smooth'}); toast('Ingrédient enregistré'); sync();
+    const was = bItem; pickItem(''); renderKit(); renderWallet();
+    $('panScroll').scrollTo({top: 0, behavior: 'smooth'}); toast(was ? 'Ingrédient modifié' : 'Ingrédient enregistré'); sync();
   });
 
-  // Buying: how many units of the item's reference, and when; this is the money spent
-  let rbK = null, rbDay = 0;
-  const renderRb = () => {
-    const u = unitOf(rbK), n = Math.round(+$('rbN').value);
-    $('rbDay').innerHTML = [0, 1, 2].map(k => `<button type="button" data-d="${k}" class="${k === rbDay ? 'on' : ''}">${dayLabel(addDays(TODAY, -k))}</button>`).join('');
-    $('rbTot').innerHTML = n > 0 ? `= <b>${fmt(n * u.amount)} DA</b> <small>· ${fmt(n * u.makes)} donuts</small>` : '';
+  // Tap = pick what was bought (then "Acheter"); hold = change the ingredient
+  const kBuy = new Set();
+  let holdT = null, held = false, hx = 0, hy = 0;
+  const stopHold = () => { clearTimeout(holdT); holdT = null; $('kList').querySelector('.hold')?.classList.remove('hold'); };
+  $('kList').addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    held = false; hx = e.clientX; hy = e.clientY; b.classList.add('hold');
+    holdT = setTimeout(() => { held = true; stopHold(); navigator.vibrate?.(25); pickItem(b.dataset.k); $('buyH').scrollIntoView({behavior: 'smooth'}); }, 500);
+  });
+  $('kList').addEventListener('pointermove', e => { if (holdT && Math.hypot(e.clientX - hx, e.clientY - hy) > 10) stopHold(); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('kList').addEventListener(t, stopHold);
+  $('kList').addEventListener('contextmenu', e => e.preventDefault());
+  $('kList').addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    if (held) { held = false; return; }
+    kBuy.has(b.dataset.k) ? kBuy.delete(b.dataset.k) : kBuy.add(b.dataset.k);
+    renderKit();
+  });
+
+  // Buying: how many of each picked item (in units of its reference) and when; this is the money spent
+  let rbDay = 0;
+  const rbItems = () => [...kBuy].map(k => [k, unitOf(k)]).filter(([, u]) => u);
+  const rbTotal = () => {
+    let t = 0;
+    for (const i of $('rbList').querySelectorAll('input')) { const u = unitOf(i.dataset.q), n = Math.round(+i.value); if (u && n > 0) t += n * u.amount; }
+    $('rbTot').innerHTML = `Total : <b>${fmt(t)} DA</b>`;
   };
-  const openRebuy = k => {
-    const u = unitOf(k); if (!u) return;
-    rbK = k; rbDay = 0; $('rbT').textContent = u.item; $('rbU').textContent = `1 = ${fmt(u.amount)} DA · fait ${fmt(u.makes)} donuts`;
-    $('rbN').value = 1; $('rbN').classList.remove('bad'); $('rbErr').textContent = '';
-    renderRb(); openLayer($('mBuy')); setTimeout(() => { $('rbN').focus(); $('rbN').select(); }, 350);
-  };
-  $('rbN').addEventListener('input', () => { $('rbN').classList.remove('bad'); $('rbErr').textContent = ''; renderRb(); });
-  $('mBuy').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { rbDay = +b.dataset.d; renderRb(); } });
+  const renderRbDay = () => { $('rbDay').innerHTML = [0, 1, 2].map(k => `<button type="button" data-d="${k}" class="${k === rbDay ? 'on' : ''}">${dayLabel(addDays(TODAY, -k))}</button>`).join(''); };
+  $('kBuyGo').addEventListener('click', () => {
+    rbDay = 0; $('rbErr').textContent = '';
+    $('rbList').innerHTML = rbItems().map(([k, u]) => `<label class="bq"><span><b>${esc(u.item)}</b><small>1 = ${fmt(u.amount)} DA</small></span><input type="number" inputmode="numeric" min="1" value="1" data-q="${esc(k)}" aria-label="Combien de ${esc(u.item)}"></label>`).join('');
+    renderRbDay(); rbTotal(); openLayer($('mBuy'));
+  });
+  $('rbList').addEventListener('input', e => { e.target.classList.remove('bad'); $('rbErr').textContent = ''; rbTotal(); });
+  $('rbList').addEventListener('focusin', e => e.target.select?.());
+  $('mBuy').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { rbDay = +b.dataset.d; renderRbDay(); } });
   $('mBuy').addEventListener('submit', e => {
     e.preventDefault();
-    const u = unitOf(rbK), n = Math.round(+$('rbN').value);
-    if (!u) return back();
-    if (!(n > 0 && n <= 10000)) { $('rbN').classList.add('bad'); $('rbErr').textContent = 'Combien ?'; return; }
-    expenses.push({id: newId(), created: new Date().toISOString(), day: iso(addDays(TODAY, -rbDay)), category: 'Ingrédients',
-      amount: n * u.amount, note: '', item: u.item, makes: n * u.makes, donuts: u.donuts});
-    store.set('donuts.exp', expenses);
-    back(); renderKit(); renderWallet(); toast(`${n} × ${u.item} · ${fmt(n * u.amount)} DA`); sync();
-  });
-  $('kList').addEventListener('click', e => {
-    const r = e.target.closest('[data-r]'); if (r) return openRebuy(r.dataset.r);
-    const b = e.target.closest('[data-k]'); if (!b) return; pickItem(b.dataset.k); $('buyH').scrollIntoView({behavior: 'smooth'});
+    const rows = [...$('rbList').querySelectorAll('input')].map(i => [i, unitOf(i.dataset.q), Math.round(+i.value)]);
+    const wrong = rows.find(([, , n]) => !(n > 0 && n <= 10000));
+    if (wrong) { wrong[0].classList.add('bad'); $('rbErr').textContent = 'Combien ?'; return; }
+    let t = 0;
+    for (const [, u, n] of rows) if (u) {
+      expenses.push({id: newId(), created: new Date().toISOString(), day: iso(addDays(TODAY, -rbDay)), category: 'Ingrédients',
+        amount: n * u.amount, note: '', item: u.item, makes: n * u.makes, donuts: u.donuts});
+      t += n * u.amount;
+    }
+    store.set('donuts.exp', expenses); kBuy.clear();
+    back(); renderKit(); renderWallet(); toast(`Dépense ajoutée · ${fmt(t)} DA`); sync();
   });
 
   // New donut: name, price, colour, and which of the donut-specific ingredients it shares
@@ -1387,7 +1419,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       if (!dIng.size) { pickItem(''); bFor = new Set([name]); renderBuy(); $('buyH').scrollIntoView({behavior: 'smooth'}); } // straight to its own ingredients
     }, 350);
   });
-  $('navPanier').addEventListener('click', () => { if ($('panier').classList.contains('open')) return; $('panScroll').scrollTop = 0; openLayer($('panier')); renderKit(); });
+  $('navPanier').addEventListener('click', () => { if ($('panier').classList.contains('open')) return; $('panScroll').scrollTop = 0; kBuy.clear(); pickItem(''); openLayer($('panier')); renderKit(); });
   $('panClose').addEventListener('click', back);
 
   renderChips(); renderList(); chipInView(false); // after MENU and the icons exist
