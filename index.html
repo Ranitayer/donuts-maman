@@ -238,9 +238,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .sw button.on{box-shadow:0 0 0 3px #111,0 0 0 5px var(--or)}
 [hidden]{display:none!important}
 .kchips{display:flex;flex-wrap:wrap;gap:8px}
-.kchips button{height:42px;padding:0 15px;border-radius:99px;background:#1c1c1c;font-size:15px;font-weight:500;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:background .2s,color .2s,transform .2s}
-.kchips button.on{background:var(--or);color:var(--or-ink)}
-.kchips button.hold{transform:scale(.92)}
+.kc{display:inline-flex;align-items:center;gap:4px;border-radius:99px;background:#1c1c1c;transition:background .2s}
+.kc .kn{height:42px;padding:0 15px;border-radius:99px;font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:transform .2s}
+.kc .kn.hold{transform:scale(.92)}
+.kc .d{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px #0008}
+.kc.on{background:var(--or);color:var(--or-ink);padding-right:5px}
+.kc.on .kn{padding-right:6px}
+.kc button[data-s]{min-width:34px;height:34px;padding:0 6px;border-radius:99px;background:#0002;font-size:17px;font-weight:600;color:var(--or-ink)}
+.kc button[data-s="10"]{font-size:13px}
+.kc input{all:unset;box-sizing:border-box;width:42px;height:34px;text-align:center;font-size:16px;font-weight:700;border-radius:10px;background:#fff6}
+.klg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin:4px 2px 0}
+.klg span{display:inline-flex;align-items:center;gap:5px}.klg i{width:9px;height:9px;border-radius:50%}
 .kq{font-size:13px;color:var(--mute);margin:-4px 2px 10px}
 .nav .plus .pc{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:99px;background:#fff;color:#000;font-size:13px;font-weight:700;font-style:normal;display:grid;place-items:center;box-shadow:0 0 0 3px #000}
 .nav .plus svg{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
@@ -248,7 +256,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @keyframes pop{from{transform:scale(.4) rotate(-30deg)}}
 .mini .bq{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);font-size:16px}
 .bq span{display:flex;flex-direction:column}.bq small{color:var(--mute);font-size:13px}
-.mini .bq input{width:86px;flex:none;text-align:center}
+.bq>b{white-space:nowrap}
 .kh{margin:22px 2px 8px;font-size:14px;font-weight:500;color:var(--mute)}
 #kCar{margin-top:2px}
 #kRc{margin-top:10px}
@@ -452,7 +460,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   </div>
 </section>
 <form class="mini" id="mBuy" novalidate>
-  <h3>Combien j'en ai acheté ?</h3>
+  <h3>Mes achats</h3>
   <div id="rbList" style="display:flex;flex-direction:column;gap:10px"></div>
   <div class="pills" id="rbDay"></div>
   <div class="bper" id="rbTot" aria-live="polite"></div>
@@ -1236,14 +1244,18 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
         : `<div class="em">Rien encore pour ce donut.</div>`) + `<div class="ka"><button type="button" id="kGo">+ Ingrédient</button><button type="button" id="kEdit">Modifier ${esc(kSel)}</button></div>`;
     }
     const list = kits();
-    const chips = l => '<div class="kchips">' + l.map(e => { const k = key(e.item), on = kBuy.has(k);
-      return `<button data-k="${esc(k)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(e.item)}</button>`; }).join('') + '</div>';
-    const all = list.filter(e => e.donuts === 'Tous'), some = list.filter(e => e.donuts !== 'Tous'), lost = some.filter(e => !MENU.some(([n]) => uses(e, n)));
-    $('kList').innerHTML = list.length ? (all.length ? '<h4>Pour tous les donuts</h4>' + chips(all) : '') +
-        MENU.filter(([n]) => some.some(e => uses(e, n))).map(([n]) => `<h4>Pour ${esc(n)}</h4>` + chips(some.filter(e => uses(e, n)))).join('') +
-        (lost.length ? '<h4>Autres</h4>' + chips(lost) : '')
+    for (const k of [...kBuy.keys()]) if (!list.some(e => key(e.item) === k)) kBuy.delete(k);
+    const chips = (l, dots) => '<div class="kchips">' + l.map(e => {
+      const k = key(e.item), q = kBuy.get(k), who = MENU.filter(([n]) => uses(e, n));
+      const dot = dots ? who.map(([, , c]) => `<span class="d" style="background:${esc(c)}"></span>`).join('') : '';
+      return `<div class="kc${q ? ' on' : ''}"><button class="kn" data-k="${esc(k)}" aria-pressed="${!!q}"${dots ? ` aria-label="${esc(e.item)}, pour ${esc(who.map(([n]) => n).join(', ') || 'aucun donut')}"` : ''}>${esc(e.item)}${dot}</button>` +
+        (q ? `<button data-s="-1" data-q="${esc(k)}" aria-label="Un de moins">−</button><input type="number" inputmode="numeric" min="1" value="${q}" data-q="${esc(k)}" aria-label="Combien de ${esc(e.item)}"><button data-s="1" data-q="${esc(k)}" aria-label="Un de plus">+</button><button data-s="10" data-q="${esc(k)}" aria-label="Dix de plus">+10</button>` : '') + '</div>';
+    }).join('') + '</div>';
+    const all = list.filter(e => e.donuts === 'Tous'), some = list.filter(e => e.donuts !== 'Tous');
+    const used = MENU.filter(([n]) => some.some(e => uses(e, n)));
+    $('kList').innerHTML = list.length ? (all.length ? '<h4>Base · tous les donuts</h4>' + chips(all, false) : '') +
+        (some.length ? '<h4>Garnitures</h4>' + chips(some, true) + `<div class="klg">${used.map(([n, , c]) => `<span><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}</div>` : '')
       : '<div class="calm">Vos ingrédients apparaîtront ici</div>';
-    for (const k of kBuy) if (!list.some(e => key(e.item) === k)) kBuy.delete(k);
     plusBuy(kBuy.size);
     renderBuy();
   };
@@ -1312,7 +1324,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const item = bItem ? name : twin ? twin.item : name, donuts = bAll ? 'Tous' : pick.join(', ');
     if (bItem && item !== unitOf(bItem).item) { // renamed: every record follows, past purchases included
       for (const x of expenses) if (!x.deleted && x.item && key(x.item) === bItem) { x.item = item; x.dirty = true; }
-      if (kBuy.delete(bItem)) kBuy.add(key(item));
+      if (kBuy.has(bItem)) { const q = kBuy.get(bItem); kBuy.delete(bItem); kBuy.set(key(item), q); }
     }
     const u = unitOf(key(item));
     if (!u || u.amount !== amt || u.makes !== mk || u.donuts !== donuts) // a new reference only when something changed
@@ -1323,12 +1335,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     $('panScroll').scrollTo({top: 0, behavior: 'smooth'}); toast(was ? 'Ingrédient modifié' : 'Ingrédient enregistré'); sync();
   });
 
-  // Tap = pick what was bought (then "Acheter"); hold = change the ingredient
-  const kBuy = new Set();
+  // Tap = pick what was bought, then set how many on the chip; hold = change the ingredient. The basket (plus button) buys.
+  const kBuy = new Map(); // item key -> how many
   let holdT = null, held = false, hx = 0, hy = 0;
   const stopHold = () => { clearTimeout(holdT); holdT = null; $('kList').querySelector('.hold')?.classList.remove('hold'); };
   $('kList').addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-k]'); if (!b) return;
+    const b = e.target.closest('.kn'); if (!b) return;
     held = false; hx = e.clientX; hy = e.clientY; b.classList.add('hold');
     holdT = setTimeout(() => { held = true; stopHold(); navigator.vibrate?.(25); pickItem(b.dataset.k); $('buyH').scrollIntoView({behavior: 'smooth'}); }, 500);
   });
@@ -1336,36 +1348,35 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('kList').addEventListener(t, stopHold);
   $('kList').addEventListener('contextmenu', e => e.preventDefault());
   $('kList').addEventListener('click', e => {
-    const b = e.target.closest('[data-k]'); if (!b) return;
+    const s = e.target.closest('[data-s]');
+    if (s) { const k = s.dataset.q, n = (kBuy.get(k) || 1) + +s.dataset.s; n < 1 ? kBuy.delete(k) : kBuy.set(k, Math.min(n, 10000)); return renderKit(); } // − at 1 unpicks it
+    const b = e.target.closest('.kn'); if (!b) return;
     if (held) { held = false; return; }
-    kBuy.has(b.dataset.k) ? kBuy.delete(b.dataset.k) : kBuy.add(b.dataset.k);
+    kBuy.has(b.dataset.k) ? kBuy.delete(b.dataset.k) : kBuy.set(b.dataset.k, 1);
     renderKit();
   });
+  // typed amounts: kept while valid, without redrawing so the keyboard stays open
+  $('kList').addEventListener('input', e => { const n = Math.round(+e.target.value); if (e.target.dataset.q && n >= 1 && n <= 10000) kBuy.set(e.target.dataset.q, n); });
+  $('kList').addEventListener('focusin', e => e.target.select?.());
+  $('kList').addEventListener('focusout', e => { if (e.target.dataset?.q) e.target.value = kBuy.get(e.target.dataset.q) || 1; });
 
-  // Buying: how many of each picked item (in units of its reference) and when; this is the money spent
+  // Buying: confirm what's picked, at those amounts, and the day; this is the money spent
   let rbDay = 0;
-  const rbItems = () => [...kBuy].map(k => [k, unitOf(k)]).filter(([, u]) => u);
-  const rbTotal = () => {
-    let t = 0;
-    for (const i of $('rbList').querySelectorAll('input')) { const u = unitOf(i.dataset.q), n = Math.round(+i.value); if (u && n > 0) t += n * u.amount; }
-    $('rbTot').innerHTML = `Total : <b>${fmt(t)} DA</b>`;
-  };
+  const rbItems = () => [...kBuy].map(([k, n]) => [unitOf(k), n]).filter(([u]) => u);
   const renderRbDay = () => { $('rbDay').innerHTML = [0, 1, 2].map(k => `<button type="button" data-d="${k}" class="${k === rbDay ? 'on' : ''}">${dayLabel(addDays(TODAY, -k))}</button>`).join(''); };
   const openBuy = () => {
+    document.activeElement?.blur?.(); // a typed amount is kept on blur
+    const rows = rbItems(); if (!rows.length) return;
     rbDay = 0; $('rbErr').textContent = '';
-    $('rbList').innerHTML = rbItems().map(([k, u]) => `<label class="bq"><span><b>${esc(u.item)}</b><small>1 = ${fmt(u.amount)} DA</small></span><input type="number" inputmode="numeric" min="1" value="1" data-q="${esc(k)}" aria-label="Combien de ${esc(u.item)}"></label>`).join('');
-    renderRbDay(); rbTotal(); openLayer($('mBuy'));
+    $('rbList').innerHTML = rows.map(([u, n]) => `<div class="bq"><span><b>${esc(u.item)}</b><small>${fmt(n)} × ${fmt(u.amount)} DA</small></span><b>${fmt(n * u.amount)} DA</b></div>`).join('');
+    $('rbTot').innerHTML = `Total : <b>${fmt(rows.reduce((t, [u, n]) => t + n * u.amount, 0))} DA</b>`;
+    renderRbDay(); openLayer($('mBuy'));
   };
-  $('rbList').addEventListener('input', e => { e.target.classList.remove('bad'); $('rbErr').textContent = ''; rbTotal(); });
-  $('rbList').addEventListener('focusin', e => e.target.select?.());
   $('mBuy').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { rbDay = +b.dataset.d; renderRbDay(); } });
   $('mBuy').addEventListener('submit', e => {
     e.preventDefault();
-    const rows = [...$('rbList').querySelectorAll('input')].map(i => [i, unitOf(i.dataset.q), Math.round(+i.value)]);
-    const wrong = rows.find(([, , n]) => !(n > 0 && n <= 10000));
-    if (wrong) { wrong[0].classList.add('bad'); $('rbErr').textContent = 'Combien ?'; return; }
     let t = 0;
-    for (const [, u, n] of rows) if (u) {
+    for (const [u, n] of rbItems()) {
       expenses.push({id: newId(), created: new Date().toISOString(), day: iso(addDays(TODAY, -rbDay)), category: 'Ingrédients',
         amount: n * u.amount, note: '', item: u.item, makes: n * u.makes, donuts: u.donuts});
       t += n * u.amount;
