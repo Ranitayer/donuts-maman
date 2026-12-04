@@ -141,6 +141,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #wallet{transform:translateX(100%)}
 #panier{transform:translateX(-100%)}
 #wallet.open,#panier.open{transform:none}
+.snap{transition:none!important}
 .sh{display:flex;align-items:center;justify-content:space-between;flex:none;margin-bottom:12px}
 .sh h2{margin:0;font-size:24px;font-weight:500}
 .x{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:#999}
@@ -827,6 +828,19 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // Back closes at least the top layer; jumping further back in history closes the ones above it too
   addEventListener('popstate', e => { const n = Math.max(0, Math.min(layers.length - 1, e.state?.layer || 0)); while (layers.length > n) closeTop(); });
   const back = () => history.back();
+  // Panier and Portefeuille are tabs: opening one shuts whatever is open at once (no slide), so only one is ever there to close
+  const openTab = el => {
+    if (layers.at(-1) === el) return false;
+    if (layers.length) {
+      const shut = [...layers]; shut.forEach(l => l.classList.add('snap'));
+      while (layers.length) closeTop();
+      $('bd').before(el); el.offsetWidth;
+      layers.push(el); el.classList.add('open'); history.replaceState({layer: 1}, ''); // reuse the history entry: back still closes it
+      requestAnimationFrame(() => requestAnimationFrame(() => shut.forEach(l => l.classList.remove('snap'))));
+    } else openLayer(el);
+    navBtns.forEach(x => x.classList.toggle('on', x.id === {wallet: 'navWallet', panier: 'navPanier'}[el.id]));
+    return true;
+  };
   const openSheet = () => { if ($('sheet').classList.contains('open')) return; reset(); editing = null; showSheet('Nouvelle commande', 'Valider la commande'); };
   const showSheet = (title, cta) => { $('shTitle').textContent = title; $('cta').textContent = cta; $('msg').textContent = ''; $('rwClient').classList.remove('err'); renderAll(); openLayer($('sheet')); };
   // shortcut: a % discount comes back as its DA amount, so it won't follow cart changes; store the type if that matters
@@ -1212,7 +1226,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     back(); renderWallet(); toast('Invendus enregistrés'); sync();
   });
   const setPeriod = (p, k) => { per = p; pBack = Math.max(0, k); renderWallet(); };
-  $('navWallet').addEventListener('click', () => { if ($('wallet').classList.contains('open')) return; pBack = 0; openLayer($('wallet')); renderWallet(); });
+  $('navWallet').addEventListener('click', () => { if (openTab($('wallet'))) { pBack = 0; renderWallet(); } });
   $('walClose').addEventListener('click', back);
   $('per').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) setPeriod(b.dataset.p, 0); });
   $('pPrev').addEventListener('click', () => setPeriod(per, pBack + 1));
@@ -1498,7 +1512,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       if (!dIng.size) { pickItem(''); bFor = new Set([name]); renderBuy(); $('buyH').scrollIntoView({behavior: 'smooth'}); } // straight to its own ingredients
     }, 350);
   });
-  $('navPanier').addEventListener('click', () => { if ($('panier').classList.contains('open')) return; $('panScroll').scrollTop = 0; kBuy.clear(); pickItem(''); openLayer($('panier')); renderKit(); });
+  $('navPanier').addEventListener('click', () => { if (layers.at(-1) === $('panier')) return; $('panScroll').scrollTop = 0; kBuy.clear(); pickItem(''); openTab($('panier')); renderKit(); });
   $('panClose').addEventListener('click', back);
 
   renderChips(); renderList(); chipInView(false); // after MENU and the icons exist
