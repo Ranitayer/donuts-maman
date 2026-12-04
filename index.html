@@ -17,94 +17,121 @@
 <style>
 /* VOICE: calm, warm, one big number, almost no words
    IDEA: a glazed donut seen from above: the goal ring is the glaze
-   PICTURE: the ring itself, drawing in on load around the business total
+   PICTURE: the ring drawing in around the business total; the week as bars
    COLOUR and TYPE: AMOLED black, donut orange accent, alarm red for stock; Outfit
-   LAYOUT: ring top, three pill buttons, floating bottom bar with centre plus */
-:root{color-scheme:dark;--bg:#000;--card:#111;--line:#1d1d1d;--ink:#f4f4f4;--mute:#8d8d8d;--or:#ff8a3d;--or-ink:#1a0a00;--red:#ff6a5c;--red-bg:#240c0a}
+   LAYOUT: two full-screen pages that snap: overview, then orders by day */
+:root{color-scheme:dark;--bg:#000;--card:#121212;--line:#1d1d1d;--ink:#f4f4f4;--mute:#8d8d8d;--or:#ff8a3d;--or-ink:#1a0a00;--or-bg:#1f1207;--red:#ff6a5c;--red-bg:#240c0a;--green:#4cd27a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
-body{overflow-x:clip}
-.app{max-width:440px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 112px)}
+button{all:unset;cursor:pointer}
+button:focus-visible{outline:2px solid var(--or);outline-offset:3px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-header{display:flex;justify-content:space-between;align-items:center}
-.hi{font-size:22px;font-weight:600;margin:0}
-.date{color:var(--mute);font-size:14px}.date::first-letter{text-transform:uppercase}
-.rb{flex:1;min-height:0;container-type:size;display:grid;place-items:center;padding:14px 0}
+.pages{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:none;scrollbar-width:none}
+.pages::-webkit-scrollbar{display:none}
+.page{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 104px)}
+.card{background:var(--card);border-radius:22px}
+/* page 1 */
+.rb{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
 .ring{position:relative;width:min(100cqw,100cqh,300px);aspect-ratio:1;container-type:inline-size}
 .ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.ring>svg circle{fill:none;stroke-width:20}
-.trk{stroke:#151515}
+.ring>svg circle{fill:none;stroke-width:22}
+.trk{stroke:#1a1a1a}
 .arc{stroke:var(--or);stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.22,1,.36,1)}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.lbl{color:var(--mute);font-size:14px}
-.tot{font-size:clamp(24px,15cqi,46px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cur{font-size:16px;color:var(--mute);font-weight:500}
-.goal{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#1a0f06;color:var(--or);font-size:14px;font-weight:500;padding:5px 12px;border-radius:99px}
-.btns{display:flex;flex-direction:column;gap:10px;flex:none}
-.row{all:unset;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:22px;padding:16px 18px;min-height:64px;cursor:pointer;transition:transform .15s,background .2s}
-.row:active{transform:scale(.97);background:#181818}
-.row:focus-visible,.nav button:focus-visible{outline:2px solid var(--or);outline-offset:3px}
-.ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#1a0f06;color:var(--or)}
-.row span{flex:1;font-size:17px;font-weight:500}
-.row b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-.row .chev{color:#444;width:20px;height:20px}
-.row.warn{background:var(--red-bg)}
-.row.warn .ic{background:#3a1410;color:var(--red)}
-.row.warn b{color:var(--red)}
-.nav{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(calc(100% - 28px),412px);height:72px;background:#0d0d0d;border:1px solid var(--line);border-radius:28px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px}
-.nav button{all:unset;cursor:pointer;height:56px;display:grid;place-items:center;color:#5d5d5d;position:relative;transition:color .25s,transform .15s;border-radius:18px}
+.tot{font-size:clamp(26px,17cqi,50px);font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.goal{margin-top:6px;color:var(--or);font-size:clamp(13px,6cqi,16px);font-weight:500}
+.week{padding:14px 16px 10px;flex:none}
+.wh{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
+.wh b{color:var(--or);font-weight:500}
+.bars{display:flex;align-items:flex-end;gap:8px;height:clamp(56px,12dvh,96px);margin-top:8px}
+.bars div{flex:1;background:#2a2a2a;border-radius:7px;height:4px;transition:height 1s cubic-bezier(.22,1,.36,1)}
+.bars div.today{background:var(--or)}
+.days{display:flex;gap:8px;margin-top:4px}
+.days span{flex:1;text-align:center;font-size:13px;color:#666}
+.days span.today{color:var(--or)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.tile{display:flex;align-items:center;gap:12px;padding:14px 16px;transition:transform .15s}
+.tile:active,.ord:active,.chip:active{transform:scale(.96)}
+.tile .i{color:var(--or);width:28px;height:28px}
+.tile b{display:block;font-size:24px;font-weight:500;line-height:1.1}
+.tile small{color:var(--mute);font-size:14px}
+.tile.warn{background:var(--red-bg)}
+.tile.warn .i,.tile.warn b{color:var(--red)}
+.hint{display:flex;flex-direction:column;align-items:center;color:var(--mute);font-size:13px;flex:none;margin-bottom:-6px}
+.hint .i{width:20px;height:20px;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(4px)}}
+/* page 2 */
+.top{display:flex;justify-content:space-between;align-items:center;flex:none}
+.top small{color:var(--mute);font-size:14px}
+.top b{display:block;font-size:30px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none;margin:0 -18px;padding:2px 18px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;padding:9px 15px;border-radius:99px;background:var(--card);font-size:15px;font-weight:500;transition:background .25s,color .25s,transform .15s;white-space:nowrap}
+.chip i{font-style:normal;font-size:12px;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;background:#262626;color:var(--mute)}
+.chip.on{background:var(--or);color:var(--or-ink)}
+.chip.on i{background:#0003;color:var(--or-ink)}
+.list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+.ord{display:flex;align-items:center;gap:12px;padding:13px 16px;flex:none;transition:transform .15s}
+.ord .t{width:40px;color:var(--mute);font-size:15px}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:500;flex:none}
+.ord .who{flex:1}
+.ord .who b{display:block;font-weight:500;font-size:17px;line-height:1.2}
+.ord .who small{color:var(--mute);font-size:14px}
+.ord.next{background:var(--or-bg)}
+.ord.next .t{color:var(--or)}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mute)}
+.empty .i{width:40px;height:40px;color:#333}
+/* nav */
+.nav{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(calc(100% - 28px),412px);height:70px;background:#0d0d0d;border:1px solid var(--line);border-radius:28px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px;z-index:2}
+.nav button{height:56px;display:grid;place-items:center;color:#5d5d5d;position:relative;transition:color .25s,transform .15s;border-radius:18px}
 .nav button:active{transform:scale(.9)}
 .nav button.on{color:var(--or)}
 .nav button.on::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--or)}
 .nav .plus{width:60px;height:60px;justify-self:center;margin-top:-30px;border-radius:50%;background:var(--or);color:var(--or-ink);box-shadow:0 0 0 6px #000;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .nav .plus svg{width:30px;height:30px;stroke-width:2.5}
 .nav .plus.spin{transform:rotate(90deg) scale(1.06)}
-.up{opacity:0;transform:translateY(14px);animation:up .6s cubic-bezier(.22,1,.36,1) forwards}
+.up{opacity:0;transform:translateY(14px);animation:up .55s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes up{to{opacity:1;transform:none}}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media (max-height:700px){.row{min-height:54px;padding:10px 16px}.btns{gap:8px}.ic{width:36px;height:36px}.lbl{display:none}}
+@media (max-height:700px){.tile{padding:10px 14px}.tile b{font-size:20px}.hint span{display:none}.week{padding:10px 14px 8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.up{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="up">
-    <div><p class="hi">Bonjour</p><div class="date" id="date"></div></div>
-  </header>
+<main class="pages" id="pages">
 
-  <div class="rb"><div class="ring up" style="animation-delay:.08s" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
-    <svg viewBox="0 0 260 260" aria-hidden="true">
-      <circle class="trk" cx="130" cy="130" r="112"/>
-      <circle class="arc" id="arc" cx="130" cy="130" r="112"/>
-    </svg>
-    <div class="mid">
-      <div class="lbl">Total</div>
-      <div class="tot"><span id="tot">0</span> <span class="cur">DA</span></div>
-      <div class="goal"><svg class="i" style="width:16px;height:16px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span id="pct">0</span> %</div>
+  <section class="page" id="p1" aria-label="Accueil">
+    <div class="rb up"><div class="ring" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
+      <svg viewBox="0 0 260 260" aria-hidden="true"><circle class="trk" cx="130" cy="130" r="112"/><circle class="arc" id="arc" cx="130" cy="130" r="112"/></svg>
+      <div class="mid"><div class="tot" id="tot">0</div><div class="goal"><span id="pct">0</span> % de l'objectif</div></div>
+    </div></div>
+
+    <div class="card week up" style="animation-delay:.1s">
+      <div class="wh"><span>Cette semaine</span><b>+18 %</b></div>
+      <div class="bars" id="bars"></div>
+      <div class="days" id="days"></div>
     </div>
-  </div></div>
 
-  <div class="btns">
-    <button class="row up" style="animation-delay:.18s">
-      <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div>
-      <span>Commandes</span><b>9</b>
-      <svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-    </button>
-    <button class="row up" style="animation-delay:.24s">
-      <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></div>
-      <span>À livrer</span><b>3</b>
-      <svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-    </button>
-    <button class="row warn up" style="animation-delay:.3s">
-      <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
-      <span>Stock bas</span><b>1</b>
-      <svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-    </button>
-  </div>
-</div>
+    <div class="tiles up" style="animation-delay:.18s">
+      <button class="card tile" id="goOrders"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span><b>3</b><small>À livrer</small></span></button>
+      <button class="card tile warn"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>1</b><small>Stock bas</small></span></button>
+    </div>
 
-<nav class="nav up" style="animation-delay:.36s" aria-label="Navigation">
-  <button class="on" aria-label="Accueil"><svg class="i" viewBox="0 0 24 24"><path d="M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg></button>
+    <button class="hint up" style="animation-delay:.26s" id="hint"><span>Commandes</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  </section>
+
+  <section class="page" id="p2" aria-label="Commandes">
+    <div class="top">
+      <div><small>Total</small><b>48 750 DA</b></div>
+      <svg viewBox="0 0 60 60" width="56" height="56" aria-hidden="true" style="transform:rotate(-90deg)"><circle cx="30" cy="30" r="23" fill="none" stroke="#1a1a1a" stroke-width="8"/><circle cx="30" cy="30" r="23" fill="none" stroke="#ff8a3d" stroke-width="8" stroke-linecap="round" stroke-dasharray="92.5 144.5"/></svg>
+    </div>
+    <div class="chips" id="chips" role="tablist" aria-label="Jour"></div>
+    <div class="list" id="list"></div>
+  </section>
+
+</main>
+
+<nav class="nav" aria-label="Navigation">
+  <button class="on" id="navHome" aria-label="Accueil"><svg class="i" viewBox="0 0 24 24"><path d="M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg></button>
   <button aria-label="Panier : ingrédients"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18l-1.7 8.5a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5zM7 10l3-6M17 10l-3-6"/></svg></button>
   <button class="plus" aria-label="Nouvelle commande"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button aria-label="Portefeuille : entrées et sorties"><svg class="i" viewBox="0 0 24 24"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button>
@@ -115,44 +142,89 @@ header{display:flex;justify-content:space-between;align-items:center}
 {
   // Sample values until real data exists
   const TOTAL = 48750, GOAL_PCT = 64;
-  const C = 2 * Math.PI * 112;
-  const arc = document.getElementById('arc');
-  arc.style.strokeDasharray = C;
-  arc.style.strokeDashoffset = C;
-
-  document.getElementById('date').textContent =
-    new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
-
+  const WEEK = [4200, 5600, 3500, 6800, 5100, 4600, 7400]; // DA per day, last = today
+  const ORDERS = { // key = days from today
+    0: [['14h','Karim','3 premium','done'],['16h','Amina','10 mix','next'],['18h','Sara','12 simples'],['19h','Yacine','6 premium']],
+    1: [['10h','Nadia','6 simples'],['17h','Rachid','4 premium']],
+    3: [['15h','Lina','8 mix'],['18h','Omar','20 simples']],
+    4: [['12h','Meriem','6 premium']],
+    6: [['16h','Sofiane','10 simples']]
+  };
+  const AV = [['#3a1d0a','#ff8a3d'],['#123320','#6fe39a'],['#2a0d1a','#ff6fa8'],['#1a1a2e','#8fa8ff'],['#272107','#f5d042']];
+  const ICON = {
+    done: '<svg class="i" viewBox="0 0 24 24" style="color:var(--green)" aria-label="Livré"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>',
+    next: '<svg class="i" viewBox="0 0 24 24" style="color:var(--or)" aria-label="À livrer"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+    later: '<svg class="i" viewBox="0 0 24 24" style="color:#555" aria-label="Plus tard"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+  };
+  const $ = id => document.getElementById(id);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fmt = n => Math.round(n).toLocaleString('fr-FR');
-  const tot = document.getElementById('tot'), pct = document.getElementById('pct');
+  const dayAt = off => { const d = new Date(); d.setDate(d.getDate() + off); return d; };
 
-  const start = () => {
+  // Ring + counter
+  const C = 2 * Math.PI * 112, arc = $('arc');
+  arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C;
+
+  // Week bars, oldest to today
+  const max = Math.max(...WEEK);
+  $('bars').innerHTML = WEEK.map((_, i) => `<div class="${i === 6 ? 'today' : ''}"></div>`).join('');
+  $('days').innerHTML = WEEK.map((_, i) => `<span class="${i === 6 ? 'today' : ''}">${dayAt(i - 6).toLocaleDateString('fr-FR', {weekday: 'narrow'})}</span>`).join('');
+
+  setTimeout(() => {
     arc.style.strokeDashoffset = C * (1 - GOAL_PCT / 100);
-    if (still) { tot.textContent = fmt(TOTAL); pct.textContent = GOAL_PCT; return; }
-    const t0 = performance.now(), dur = 1600;
+    [...$('bars').children].forEach((b, i) => b.style.height = Math.max(6, WEEK[i] / max * 100) + '%');
+    if (still) { $('tot').textContent = fmt(TOTAL); $('pct').textContent = GOAL_PCT; return; }
+    const t0 = performance.now();
     const step = t => {
-      const p = Math.min((t - t0) / dur, 1), e = 1 - (1 - p) ** 3;
-      tot.textContent = fmt(TOTAL * e);
-      pct.textContent = Math.round(GOAL_PCT * e);
+      const p = Math.min((t - t0) / 1600, 1), e = 1 - (1 - p) ** 3;
+      $('tot').textContent = fmt(TOTAL * e);
+      $('pct').textContent = Math.round(GOAL_PCT * e);
       if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+  }, 250);
+
+  // Orders page: day chips + list
+  const label = off => {
+    if (off === 0) return "Aujourd'hui";
+    if (off === 1) return 'Demain';
+    const s = dayAt(off).toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric'}).replace('.', '');
+    return s[0].toUpperCase() + s.slice(1);
   };
-  setTimeout(start, 250);
-
-  // Visual feedback only: no screens yet
-  const navBtns = document.querySelectorAll('.nav button:not(.plus)');
-  navBtns.forEach(b => b.addEventListener('click', () => {
-    navBtns.forEach(x => x.classList.toggle('on', x === b));
-  }));
-  const plus = document.querySelector('.plus');
-  plus.addEventListener('click', () => {
-    plus.classList.add('spin');
-    setTimeout(() => plus.classList.remove('spin'), 400);
+  let sel = 0;
+  const renderChips = () => {
+    $('chips').innerHTML = [0,1,2,3,4,5,6].map(off =>
+      `<button class="chip${off === sel ? ' on' : ''}" role="tab" aria-selected="${off === sel}" data-off="${off}">${label(off)}<i>${(ORDERS[off] || []).length}</i></button>`).join('');
+  };
+  const renderList = () => {
+    const list = ORDERS[sel] || [];
+    $('list').innerHTML = list.length ? list.map(([t, name, what, st = 'later'], i) => {
+      const [bg, fg] = AV[name.charCodeAt(0) % AV.length];
+      return `<div class="card ord up${st === 'next' ? ' next' : ''}" style="animation-delay:${i * 0.06}s">
+        <span class="t">${t}</span>
+        <span class="av" style="background:${bg};color:${fg}">${name.slice(0, 2).toUpperCase()}</span>
+        <span class="who"><b>${name}</b><small>${what}</small></span>${ICON[st]}</div>`;
+    }).join('') : `<div class="empty up"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Aucune commande</div>`;
+  };
+  $('chips').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    sel = +c.dataset.off; renderChips(); renderList();
+    $('chips').children[sel].scrollIntoView({inline: 'center', block: 'nearest', behavior: still ? 'auto' : 'smooth'});
   });
+  renderChips(); renderList();
 
-  // Offline support and auto-updates when installed (fails quietly inside Claude's preview)
+  // Page jumps
+  const toPage = n => $('pages').scrollTo({top: n * $('pages').clientHeight, behavior: still ? 'auto' : 'smooth'});
+  $('hint').addEventListener('click', () => toPage(1));
+  $('goOrders').addEventListener('click', () => toPage(1));
+  $('navHome').addEventListener('click', () => toPage(0));
+
+  // Visual feedback only for the other tabs and the plus
+  const navBtns = document.querySelectorAll('.nav button:not(.plus)');
+  navBtns.forEach(b => b.addEventListener('click', () => navBtns.forEach(x => x.classList.toggle('on', x === b))));
+  const plus = document.querySelector('.plus');
+  plus.addEventListener('click', () => { plus.classList.add('spin'); setTimeout(() => plus.classList.remove('spin'), 400); });
+
   if ('serviceWorker' in navigator) {
     const hadWorker = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(() => {});
