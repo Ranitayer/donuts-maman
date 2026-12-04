@@ -32,7 +32,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .card{background:var(--card);border-radius:22px}
 /* page 1 */
 .rb{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
-.ring{position:relative;width:min(100cqw,100cqh,300px);aspect-ratio:1;container-type:inline-size}
+.ring{position:relative;width:min(100cqw,100cqh,210px);aspect-ratio:1;container-type:inline-size}
 .ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .ring>svg circle{fill:none;stroke-width:22}
 .trk{stroke:#1a1a1a}
@@ -40,6 +40,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .tot{font-size:clamp(26px,17cqi,50px);font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
 .goal{margin-top:6px;color:var(--or);font-size:clamp(13px,6cqi,16px);font-weight:500}
+@container (max-width:170px){.goal .x{display:none}}
 .week{padding:14px 16px 10px;flex:none}
 .wh{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
 .wh b{color:var(--or);font-weight:500}
@@ -49,14 +50,21 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .days{display:flex;gap:8px;margin-top:4px}
 .days span{flex:1;text-align:center;font-size:13px;color:#666}
 .days span.today{color:var(--or)}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
-.tile{display:flex;align-items:center;gap:12px;padding:14px 16px;transition:transform .15s}
-.tile:active,.ord:active,.chip:active{transform:scale(.96)}
-.tile .i{color:var(--or);width:28px;height:28px}
-.tile b{display:block;font-size:24px;font-weight:500;line-height:1.1}
-.tile small{color:var(--mute);font-size:14px}
-.tile.warn{background:var(--red-bg)}
-.tile.warn .i,.tile.warn b{color:var(--red)}
+.nh{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute);flex:none}
+.nh .i{width:18px;height:18px;color:var(--or)}
+.nh b{margin-left:auto;background:var(--or);color:var(--or-ink);font-size:12px;font-weight:600;min-width:22px;height:22px;border-radius:99px;display:grid;place-items:center;padding:0 6px}
+.notifs{display:flex;flex-direction:column;gap:8px;flex:none}
+.nt{display:flex;align-items:center;gap:12px;padding:11px 14px;transition:transform .15s}
+.nt:active,.ord:active,.chip:active{transform:scale(.96)}
+.nt .ni{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none}
+.nt .ni .i{width:22px;height:22px}
+.nt .tx{flex:1}
+.nt .tx b{display:block;font-weight:500;font-size:16px;line-height:1.25}
+.nt .tx small{color:var(--mute);font-size:14px}
+.nt .when{font-size:13px;font-weight:500;white-space:nowrap}
+.nt.order .ni{background:var(--or-bg);color:var(--or)}.nt.order .when{color:var(--or)}
+.nt.stock{background:var(--red-bg)}.nt.stock .ni{background:#3a1410;color:var(--red)}.nt.stock .when{color:var(--red)}
+.nt.info .ni{background:#272107;color:#f5d042}.nt.info .when{color:#f5d042}
 .hint{display:flex;flex-direction:column;align-items:center;color:var(--mute);font-size:13px;flex:none;margin-bottom:-6px}
 .hint .i{width:20px;height:20px;animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(4px)}}
@@ -92,7 +100,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .nav .plus.spin{transform:rotate(90deg) scale(1.06)}
 .up{opacity:0;transform:translateY(14px);animation:up .55s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes up{to{opacity:1;transform:none}}
-@media (max-height:700px){.tile{padding:10px 14px}.tile b{font-size:20px}.hint span{display:none}.week{padding:10px 14px 8px}}
+@media (max-height:700px){.nt{padding:7px 12px}.nt .ni{width:34px;height:34px}.nh{display:none}.hint span{display:none}.week{padding:10px 14px 8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.up{opacity:1;transform:none}}
 </style>
 </head>
@@ -102,7 +110,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <section class="page" id="p1" aria-label="Accueil">
     <div class="rb up"><div class="ring" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
       <svg viewBox="0 0 260 260" aria-hidden="true"><circle class="trk" cx="130" cy="130" r="112"/><circle class="arc" id="arc" cx="130" cy="130" r="112"/></svg>
-      <div class="mid"><div class="tot" id="tot">0</div><div class="goal"><span id="pct">0</span> % de l'objectif</div></div>
+      <div class="mid"><div class="tot" id="tot">0</div><div class="goal"><span id="pct">0</span> %<span class="x"> de l'objectif</span></div></div>
     </div></div>
 
     <div class="card week up" style="animation-delay:.1s">
@@ -111,10 +119,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <div class="days" id="days"></div>
     </div>
 
-    <div class="tiles up" style="animation-delay:.18s">
-      <button class="card tile" id="goOrders"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span><b>3</b><small>À livrer</small></span></button>
-      <button class="card tile warn"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>1</b><small>Stock bas</small></span></button>
-    </div>
+    <div class="nh up" style="animation-delay:.16s"><svg class="i" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1"/></svg>Notifications<b id="ncount">0</b></div>
+    <div class="notifs" id="notifs"></div>
 
     <button class="hint up" style="animation-delay:.26s" id="hint"><span>Commandes</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   </section>
@@ -184,6 +190,22 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     requestAnimationFrame(step);
   }, 250);
 
+  // Notifications: at most 3 on the home screen, most urgent first
+  const NOTIFS = [
+    ['order', 'Amina · 10 mix', 'À livrer à 16h', '45 min'],
+    ['stock', 'Chocolat bas', 'Reste pour ~18 donuts', 'Stock'],
+    ['order', 'Sara · 12 simples', 'À préparer pour 18h', '2 h']
+  ];
+  const NI = {
+    order: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    stock: '<svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+    info: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>'
+  };
+  $('ncount').textContent = NOTIFS.length;
+  $('notifs').innerHTML = NOTIFS.slice(0, 3).map(([k, t, sub, when], i) =>
+    `<button class="card nt ${k} up" style="animation-delay:${0.2 + i * 0.06}s" data-k="${k}"><span class="ni">${NI[k]}</span><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="when">${when}</span></button>`).join('');
+  $('notifs').addEventListener('click', e => { if (e.target.closest('.nt.order')) toPage(1); });
+
   // Orders page: day chips + list
   const label = off => {
     if (off === 0) return "Aujourd'hui";
@@ -216,7 +238,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // Page jumps
   const toPage = n => $('pages').scrollTo({top: n * $('pages').clientHeight, behavior: still ? 'auto' : 'smooth'});
   $('hint').addEventListener('click', () => toPage(1));
-  $('goOrders').addEventListener('click', () => toPage(1));
   $('navHome').addEventListener('click', () => toPage(0));
 
   // Visual feedback only for the other tabs and the plus
