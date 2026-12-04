@@ -243,10 +243,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .buy .pills button{height:40px;padding:0 14px}
 .bper{font-size:15px;color:var(--ink);min-height:20px}
 .bper small{color:var(--mute)}
-.kg{display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:start;width:100%;box-sizing:border-box}
+.kg{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 0}
+.kg .ke{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 4px 10px 14px;text-align:start}
+.kg .rb{width:46px;height:46px;flex:none;border-radius:15px;background:var(--or-bg);color:var(--or);display:grid;place-items:center}
+.kg .rb:active{transform:scale(.9)}
+.kg .rb .i{width:22px;height:22px}
 .kg .tx{flex:1;min-width:0}.kg .tx b{display:block;font-weight:500}.kg .tx small{color:var(--mute);font-size:13px}
 .kg .am{font-weight:500;white-space:nowrap;color:var(--or)}
 .plist h4{margin:2px 2px 0;font-size:14px;font-weight:500;color:var(--mute)}
+.plist h4:not(:first-child){margin-top:12px}
 .ex{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 14px}
 .ex .tx{flex:1}.ex .tx b{display:block;font-weight:500}.ex .tx small{color:var(--mute);font-size:13px}
 .ex .am{color:var(--red);font-weight:500;white-space:nowrap}
@@ -1140,6 +1145,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // A purchase is an expense with an item, how many donuts it makes and which donuts use it ('Tous' = every donut, new ones too).
   // An item's cost per donut comes from its latest purchase.
   const key = t => t.trim().toLowerCase();
+  const CART = '<svg class="i" viewBox="0 0 24 24"><path d="M3 10h18l-1.7 8.5a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5zM7 10l3-6M17 10l-3-6M12 13v4M10 15h4"/></svg>';
   const kits = () => {
     const m = new Map();
     for (const e of expenses) {
@@ -1162,14 +1168,18 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       ? r.l.map(e => `<div class="ln sm"><span>${esc(e.item)}</span><span>${da(per1(e))}</span></div>`).join('') +
         `<hr><div class="ln"><span>Coût</span><span>${da(r.cost)}</span></div><div class="ln"><span>Prix de vente</span><span>${price} DA</span></div><hr>` +
         `<div class="ln tt"><span>Gain par donut</span><span>${da(price - r.cost)}</span></div>`
-      : `<div class="em">Rien encore pour ce donut.<br><button type="button" id="kGo">Ajouter une dépense ↓</button></div>`);
+      : `<div class="em">Rien encore pour ce donut.</div>`) + `<div class="em"><button type="button" id="kGo">+ Ingrédient pour ${esc(kSel)}</button></div>`;
     const list = kits();
-    $('kList').innerHTML = list.length ? list.map(e => `<button class="card kg" data-k="${esc(key(e.item))}"><span class="tx"><b>${esc(e.item)}</b><small>${e.donuts === 'Tous' ? 'Tous les donuts' : esc(e.donuts)} · ${fmt(e.amount)} DA pour ${fmt(e.makes)}</small></span><span class="am">${da(per1(e))}<small style="color:var(--mute);font-weight:400"> /donut</small></span></button>`).join('')
+    // Tap a row to change it before buying; the cart button buys it again as last time, today
+    const row = e => `<div class="card kg"><button class="ke" data-k="${esc(key(e.item))}"><span class="tx"><b>${esc(e.item)}</b><small>${fmt(e.amount)} DA pour ${fmt(e.makes)} · ${esc(dayLabel(new Date(e.day + 'T00:00')))}</small></span><span class="am">${da(per1(e))}</span></button><button class="rb" data-r="${esc(key(e.item))}" aria-label="Racheter ${esc(e.item)} : ${fmt(e.amount)} DA">${CART}</button></div>`;
+    const all = list.filter(e => e.donuts === 'Tous'), some = list.filter(e => e.donuts !== 'Tous');
+    $('kList').innerHTML = list.length ? (all.length ? '<h4>Pour tous les donuts</h4>' + all.map(row).join('') : '') +
+        MENU.filter(([n]) => some.some(e => uses(e, n))).map(([n]) => `<h4>Pour ${esc(n)}</h4>` + some.filter(e => uses(e, n)).map(row).join('')).join('')
       : '<div class="calm">Vos achats apparaîtront ici</div>';
     renderBuy();
   };
   $('kCar').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) { kSel = b.dataset.n; renderKit(); } });
-  $('kRc').addEventListener('click', e => { if (e.target.id === 'kGo') { bFor = new Set([kSel]); renderBuy(); $('buyH').scrollIntoView({behavior: 'smooth'}); } });
+  $('kRc').addEventListener('click', e => { if (e.target.id === 'kGo') { pickItem(''); bFor = new Set([kSel]); renderBuy(); $('buyH').scrollIntoView({behavior: 'smooth'}); setTimeout(() => $('bName').focus({preventScroll: true}), 400); } });
 
   // New purchase: an item (known ones come back with their last price), what it cost, how many donuts it makes, for which donuts
   let bItem = null, bFor = new Set(), bDay = 0; // bItem = key of a known item, null = new
@@ -1224,7 +1234,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     bDay = 0; pickItem(''); renderKit(); renderWallet();
     $('panScroll').scrollTo({top: 0, behavior: 'smooth'}); toast('Dépense ajoutée'); sync();
   });
-  $('kList').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; pickItem(b.dataset.k); $('buyH').scrollIntoView({behavior: 'smooth'}); });
+  $('kList').addEventListener('click', e => {
+    const r = e.target.closest('[data-r]');
+    if (r) { // one tap: same item, price, count and donuts as last time, bought today
+      const x = kits().find(y => key(y.item) === r.dataset.r); if (!x) return;
+      expenses.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(),
+        day: iso(TODAY), category: 'Ingrédients', amount: x.amount, note: '', item: x.item, makes: x.makes, donuts: x.donuts});
+      store.set('donuts.exp', expenses); renderKit(); renderWallet(); toast(`${x.item} acheté · ${fmt(x.amount)} DA`); sync();
+      return;
+    }
+    const b = e.target.closest('[data-k]'); if (!b) return; pickItem(b.dataset.k); $('buyH').scrollIntoView({behavior: 'smooth'});
+  });
   $('navPanier').addEventListener('click', () => { if ($('panier').classList.contains('open')) return; $('panScroll').scrollTop = 0; openLayer($('panier')); renderKit(); });
   $('panClose').addEventListener('click', back);
 
