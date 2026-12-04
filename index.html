@@ -575,11 +575,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   // Opening/closing; the phone's back button closes the top layer instead of leaving the app
   const layers = [];
+  let stale = false; // a new version arrived while something was open: reload once it closes
   const openLayer = el => { layers.push(el); el.classList.add('open'); history.pushState({layer: layers.length}, ''); if (el.classList.contains('mini')) $('bd').classList.add('open'); };
   const closeTop = () => {
     const el = layers.pop(); if (!el) return;
     el.classList.remove('open');
     if (!layers.some(l => l.classList.contains('mini'))) $('bd').classList.remove('open');
+    if (stale && !layers.length) location.reload();
   };
   addEventListener('popstate', closeTop);
   const back = () => history.back();
@@ -866,7 +868,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const hadWorker = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // A new worker took over: reload once so its newest files show (not on the very first install)
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !layers.length) location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadWorker) return; if (layers.length) stale = true; else location.reload(); });
   }
 
   // Reload by itself when a new version is pushed: compare the page's ETag every 30 s and on reopen
@@ -875,7 +877,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     try {
       const r = await fetch(location.pathname, {method: 'HEAD', cache: 'no-store'});
       const t = r.headers.get('etag') || r.headers.get('last-modified');
-      if (tag && t && t !== tag) { if (!layers.length) location.reload(); return; } // never while an order is open
+      if (tag && t && t !== tag) { if (layers.length) stale = true; else location.reload(); return; } // never while an order is open
       tag = tag || t;
     } catch {}
   };
