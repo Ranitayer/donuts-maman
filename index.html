@@ -217,6 +217,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .bt small{color:var(--mute);font-size:13px}
 .bt b{font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
 .bt b.rd{color:var(--red)}
+.bt b.gr{color:var(--green)}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.rg span{display:flex;flex-direction:column}
+.dl{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.dl span{display:flex;align-items:center;gap:8px;font-size:14px}
+.dl span i{width:9px;height:9px;border-radius:50%;flex:none}
+.dl small{color:var(--mute);font-size:12px}
+.dl em{margin-left:auto;font-style:normal;color:var(--green);font-weight:500;font-variant-numeric:tabular-nums}
+.bt .nt{font-size:12px;color:var(--mute);margin-top:8px}
 .bt .hd{display:flex;justify-content:space-between;align-items:center}
 .bt .hd b{font-size:16px;color:var(--or)}
 .stars{display:flex;align-items:flex-end;justify-content:space-around;gap:6px;margin-top:6px}
@@ -493,7 +502,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button id="navPanier" aria-label="Panier : ingrédients"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18l-1.7 8.5a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5zM7 10l3-6M17 10l-3-6"/></svg></button>
   <button class="plus" aria-label="Nouvelle commande"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="navWallet" aria-label="Portefeuille : entrées et sorties"><svg class="i" viewBox="0 0 24 24"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button>
-  <button aria-label="Objectifs"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></button>
+  <button aria-label="Réglages"><svg class="i" viewBox="0 0 24 24"><path d="M10.3 4.3a1.7 1.7 0 0 1 3.4 0 1.7 1.7 0 0 0 2.6 1.1 1.7 1.7 0 0 1 2.3 2.3 1.7 1.7 0 0 0 1.1 2.6 1.7 1.7 0 0 1 0 3.4 1.7 1.7 0 0 0-1.1 2.6 1.7 1.7 0 0 1-2.3 2.3 1.7 1.7 0 0 0-2.6 1.1 1.7 1.7 0 0 1-3.4 0 1.7 1.7 0 0 0-2.6-1.1 1.7 1.7 0 0 1-2.3-2.3 1.7 1.7 0 0 0-1.1-2.6 1.7 1.7 0 0 1 0-3.4 1.7 1.7 0 0 0 1.1-2.6 1.7 1.7 0 0 1 2.3-2.3 1.7 1.7 0 0 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg></button>
 </nav>
 
 <script>
@@ -1156,8 +1165,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const wmax = Math.max(...wd), best = wmax ? wd.indexOf(wmax) : -1;
     const WD = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
     const made = donuts + x.wasted;
+    // Real profit: sales minus what the sold donuts cost in ingredients (today's ingredient prices, from the Panier recipes)
+    const rows = Object.entries(by).map(([name, c]) => { const m = MENU.find(([k]) => k === name), cost = m ? recipe(name).cost : 0;
+      return {name, c, col: m?.[2] || '#888', cost: c * cost, gain: m ? c * (m[1] - cost) : 0, known: !!m}; });
+    const ingr = rows.reduce((t, r) => t + r.cost, 0), real = x.sales - ingr;
+    const rank = rows.filter(r => r.known).sort((a, b) => b.gain - a.gain).slice(0, 5);
     $('bento').innerHTML = `
       <div class="card bt w"><small>${top.length ? 'Les plus vendus' : 'Les plus vendus · pas encore de ventes'}</small>${top.length ? `<div class="stars">${stars}</div>` : ''}</div>
+      <div class="card bt w"><div class="hd"><small>Ce que les ventes rapportent</small><b>${rank.length ? esc(rank[0].name) + ' en tête' : dash}</b></div>
+        <div class="rg"><span><small>Ingrédients utilisés</small><b class="${ingr ? 'rd' : ''}">${ingr ? '−' + fmt(ingr) : '0'}</b></span><span><small>Bénéfice réel</small><b class="${real < 0 ? 'rd' : 'gr'}">${n ? fmt(real) + ' DA' : dash}</b></span></div>
+        ${rank.length ? `<div class="dl">${rank.map(r => `<span><i style="background:${esc(r.col)}"></i>${esc(r.name)} <small>${r.c} × ${fmt(r.gain / r.c)} DA</small><em>+${fmt(r.gain)} DA</em></span>`).join('')}</div>` : ''}
+        <div class="nt">Ventes moins le coût des ingrédients de chaque donut vendu, aux prix actuels.</div></div>
       <div class="card bt"><small>Commande moyenne</small><b>${n ? fmt(x.sales / n) + ' DA' : dash}</b></div>
       <div class="card bt"><small>Donuts par commande</small><b>${n ? (Math.round(donuts / n * 10) / 10).toLocaleString('fr-FR') : dash}</b></div>
       <div class="card bt"><small>Remises données</small><b class="${disc ? 'rd' : ''}">${disc ? '−' + fmt(disc) : '0'}</b></div>
