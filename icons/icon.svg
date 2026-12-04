@@ -1,5 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#000"/>
-  <circle cx="256" cy="256" r="120" fill="none" stroke="#1c1c1c" stroke-width="56"/>
-  <circle cx="256" cy="256" r="120" fill="none" stroke="#ff8a3d" stroke-width="56" stroke-linecap="round" stroke-dasharray="483 754" transform="rotate(-90 256 256)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">Donuts Maman: an orange bitten donut on pure black</title>
+  <path fill="#000000" d="M0 0h1024v1024H0z"/>
+  <path fill="#FF8A3D" fill-rule="evenodd" d="
+    M840 402
+    A346 346 0 1 1 606 179
+    C609 180 609 182 607 185
+    C578 228 618 289 667 273
+    C671 272 673 274 671 278
+    C650 325 697 364 749 349
+    C753 348 755 350 754 354
+    C746 401 795 431 835 402
+    Q839 399 840 402
+    Z
+    M613 512
+    A101 101 0 1 1 411 512
+    A101 101 0 1 1 613 512
+    Z"/>
+  <g fill="#6B2F05">
+    <circle cx="417" cy="230" r="15"/>
+    <circle cx="511" cy="279" r="22"/>
+    <circle cx="327" cy="320" r="15"/>
+    <circle cx="269" cy="397" r="21"/>
+    <circle cx="396" cy="381" r="13"/>
+    <circle cx="623" cy="344" r="13"/>
+    <circle cx="704" cy="411" r="16"/>
+    <circle cx="768" cy="500" r="16"/>
+    <circle cx="699" cy="629" r="21"/>
+    <circle cx="742" cy="648" r="13"/>
+    <circle cx="632" cy="724" r="13"/>
+    <circle cx="504" cy="777" r="16"/>
+    <circle cx="369" cy="754" r="12"/>
+    <circle cx="298" cy="668" r="18"/>
+    <circle cx="290" cy="548" r="20"/>
+    <circle cx="334" cy="568" r="11"/>
+    <circle cx="452" cy="657" r="13"/>
+  </g>
 </svg>
