@@ -183,6 +183,33 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .rw .chev{color:#555;width:20px;height:20px}
 .cta{flex:none;height:58px;border-radius:20px;background:var(--or);color:var(--or-ink);display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:600;margin-top:8px;transition:transform .15s}
 .cta:active{transform:scale(.97)}
+/* wallet */
+.per{display:flex;background:var(--card);border-radius:99px;padding:4px;flex:none}
+.per button{flex:1;height:38px;display:grid;place-items:center;border-radius:99px;font-size:15px;font-weight:500;color:var(--mute);transition:background .25s,color .25s}
+.per button.on{background:var(--or);color:var(--or-ink)}
+.pnav{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0;flex:none}
+.pnav b{font-size:18px;font-weight:500}
+.arr:disabled{opacity:.25}
+.pring{position:relative;width:min(62vw,230px,30dvh);aspect-ratio:1;margin:8px auto;flex:none;touch-action:pan-y}
+.pring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.pring circle{fill:none;stroke-width:22;transition:stroke-dasharray .7s cubic-bezier(.22,1,.36,1),stroke-dashoffset .7s cubic-bezier(.22,1,.36,1)}
+.pmid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.pmid small{color:var(--mute);font-size:13px}
+.pmid b{font-size:clamp(22px,8vw,32px);font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+.pmid b.neg{color:var(--red)}
+.pmid .cmp{margin-top:2px;font-weight:500}.cmp.up{color:var(--green)}.cmp.down{color:var(--red)}
+.pch{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.pch .card{padding:11px 14px;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center}
+.pch small{color:var(--mute);font-size:13px}
+.pch b{grid-column:1/3;font-size:19px;font-weight:500}
+.dot{width:9px;height:9px;border-radius:50%}
+.plist{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0 4px;scrollbar-width:none}
+.plist h4{margin:2px 2px 0;font-size:14px;font-weight:500;color:var(--mute)}
+.ex{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 14px}
+.ex .tx{flex:1}.ex .tx b{display:block;font-weight:500}.ex .tx small{color:var(--mute);font-size:13px}
+.ex .am{color:var(--red);font-weight:500;white-space:nowrap}
+.ex .del{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;color:#666}
+.cta.red{background:var(--red-bg);color:var(--red)}
 .msg{color:var(--red);font-size:14px;text-align:center;min-height:20px;flex:none}
 .bd{position:fixed;inset:0;z-index:6;background:#000a;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .bd.open{opacity:1;visibility:visible;transition:opacity .3s}
@@ -320,16 +347,40 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button class="ok" type="submit">OK</button>
 </form>
 <div class="mini" id="mDel" role="alertdialog" aria-modal="true" aria-labelledby="delT">
-  <h3 id="delT">Supprimer cette commande ?</h3><p id="delS"></p>
+  <h3 id="delT"></h3><p id="delS"></p>
   <div class="oa"><button class="act" id="delNo">Annuler</button><button class="act go" id="delGo">Supprimer</button></div>
 </div>
+<section class="sheet" id="wallet" role="dialog" aria-modal="true" aria-labelledby="walTitle">
+  <div class="sh"><h2 id="walTitle">Portefeuille</h2><button class="x" id="walClose" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="per" id="per"></div>
+  <div class="pnav"><button class="arr" id="pPrev" aria-label="Période précédente"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><b id="pLbl" aria-live="polite"></b><button class="arr" id="pNext" aria-label="Période suivante"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <div class="pring" id="pRing" role="img">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke="#1a1a1a"/><circle id="pArcE" cx="100" cy="100" r="80" stroke="var(--red)"/><circle id="pArcP" cx="100" cy="100" r="80" stroke="var(--green)"/></svg>
+    <div class="pmid"><small>Bénéfice</small><b id="pProfit">0</b><small class="cmp" id="pCmp"></small></div>
+  </div>
+  <div class="pch">
+    <div class="card"><i class="dot" style="background:var(--green)"></i><small>Ventes</small><b id="pSales">0</b></div>
+    <div class="card"><i class="dot" style="background:var(--red)"></i><small>Dépenses</small><b id="pExp">0</b></div>
+  </div>
+  <div class="plist" id="pList"></div>
+  <button class="cta red" id="addExp">− Dépense</button>
+</section>
+<form class="mini" id="mExp" novalidate>
+  <h3>Nouvelle dépense</h3>
+  <div class="pills" id="pCat"></div>
+  <label>Montant (DA)<input id="fAmt" type="number" inputmode="numeric" min="1" placeholder="2400"></label>
+  <label>Note (facultatif)<input id="fNote" maxlength="60" placeholder="Chocolat 2 kg"></label>
+  <div class="pills" id="pExDay"></div>
+  <div class="er" id="eErr"></div>
+  <button class="ok" type="submit">Ajouter</button>
+</form>
 <div class="toast" id="toast" role="status"></div>
 
 <nav class="nav" aria-label="Navigation">
   <button class="on" id="navHome" aria-label="Accueil"><svg class="i" viewBox="0 0 24 24"><path d="M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg></button>
   <button aria-label="Panier : ingrédients"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18l-1.7 8.5a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5zM7 10l3-6M17 10l-3-6"/></svg></button>
   <button class="plus" aria-label="Nouvelle commande"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button aria-label="Portefeuille : entrées et sorties"><svg class="i" viewBox="0 0 24 24"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button>
+  <button id="navWallet" aria-label="Portefeuille : entrées et sorties"><svg class="i" viewBox="0 0 24 24"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button>
   <button aria-label="Objectifs"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></button>
 </nav>
 
@@ -375,6 +426,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // Real orders: kept on the phone first (never lost offline), then copied to Google Sheets
   let cloud = store.get('donuts.cloud');
   let saved = store.get('donuts.orders') || [];
+  let expenses = store.get('donuts.exp') || []; // {id, created, day, category, amount, note}
   // Sample orders only show until the Sheet is connected
   const ordersOn = off => {
     const day = iso(dayAt(off));
@@ -613,6 +665,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const el = layers.pop(); if (!el) return;
     el.classList.remove('open');
     if (!layers.some(l => l.classList.contains('mini'))) $('bd').classList.remove('open');
+    if (el.id === 'wallet') navBtns.forEach(x => x.classList.toggle('on', x.id === 'navHome'));
     if (stale && !layers.length) location.reload();
   };
   addEventListener('popstate', closeTop);
@@ -716,46 +769,48 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // ---------- Google Sheets sync ----------
   // Dot (class good/err/busy): green = saved, grey = offline / not connected / sending, red = error
   const cloudState = (cls, txt) => { const b = $('cloudSt'); b.className = 'cst ' + cls; b.title = txt; b.setAttribute('aria-label', txt); };
-  const pendingTxt = () => { const n = saved.filter(o => !o.synced || o.dirty).length; return n ? `${n} en attente` : null; };
+  const pendingTxt = () => { const n = [...saved, ...expenses].filter(o => !o.synced || o.dirty).length; return n ? `${n} en attente` : null; };
   const call = body => fetch(cloud.url, {method: 'POST', body: JSON.stringify({token: cloud.token, ...body})}).then(r => r.json());
+  // One Sheet tab: send new, deleted, then edited rows, then take the Sheet's copy.
+  // get() is read again after every await so anything added meanwhile is kept.
+  const syncList = async (sheet, get, put) => {
+    const pending = get().filter(o => !o.synced && !o.deleted);
+    if (pending.length) {
+      const r = await call({sheet, action: 'add', orders: pending});
+      if (!r.ok) throw new Error(r.error);
+      pending.forEach(o => { o.synced = true; o.dirty = false; });
+      put(get());
+    }
+    put(get().filter(o => !(o.deleted && !o.synced))); // deleted before it ever reached the Sheet
+    const gone = get().filter(o => o.deleted).map(o => o.id);
+    if (gone.length) {
+      const r = await call({sheet, action: 'delete', ids: gone});
+      if (!r.ok) throw new Error(r.error);
+      put(get().filter(o => !gone.includes(o.id)));
+    }
+    const changed = get().filter(o => o.synced && o.dirty);
+    if (changed.length) {
+      const sent = new Map(changed.map(o => [o.id, JSON.stringify(o)]));
+      const r = await call({sheet, action: 'update', orders: changed});
+      if (!r.ok) throw new Error(r.error);
+      changed.forEach(o => { if (JSON.stringify(o) === sent.get(o.id)) o.dirty = false; }); // edited again meanwhile: send again next time
+      put(get());
+    }
+    const r = await call({sheet, action: 'list'});
+    if (!Array.isArray(r.orders)) throw new Error(r.error);
+    // The Sheet is the truth; keep any row it doesn't have yet
+    const ids = new Set(r.orders.map(o => o.id)), mine = new Map(get().map(o => [o.id, o]));
+    put([...r.orders.map(o => mine.get(o.id)?.dirty ? mine.get(o.id) : {...o, synced: true}), ...get().filter(o => !ids.has(o.id))]);
+  };
   let syncing = false, again = false;
   const sync = async () => {
     if (!cloud) return cloudState('', pendingTxt() ? 'Non connecté · ' + pendingTxt() : 'Non connecté');
     if (syncing) { again = true; return; } syncing = true;
     cloudState('busy', 'Synchronisation…');
     try {
-      const pending = saved.filter(o => !o.synced && !o.deleted);
-      if (pending.length) {
-        const r = await call({action: 'add', orders: pending});
-        if (!r.ok) throw new Error(r.error);
-        pending.forEach(o => { o.synced = true; o.dirty = false; });
-        store.set('donuts.orders', saved);
-      }
-      saved = saved.filter(o => !(o.deleted && !o.synced)); // deleted before it ever reached the Sheet
-      const gone = saved.filter(o => o.deleted).map(o => o.id);
-      if (gone.length) {
-        const r = await call({action: 'delete', ids: gone});
-        if (!r.ok) throw new Error(r.error);
-        saved = saved.filter(o => !gone.includes(o.id));
-        store.set('donuts.orders', saved);
-      }
-      const changed = saved.filter(o => o.synced && o.dirty);
-      if (changed.length) {
-        const sent = new Map(changed.map(o => [o.id, JSON.stringify(o)]));
-        const r = await call({action: 'update', orders: changed});
-        if (!r.ok) throw new Error(r.error);
-        changed.forEach(o => { if (JSON.stringify(o) === sent.get(o.id)) o.dirty = false; }); // edited again meanwhile: send again next time
-        store.set('donuts.orders', saved);
-      }
-      const r = await call({action: 'list'});
-      if (!Array.isArray(r.orders)) throw new Error(r.error);
-      // The Sheet is the truth; keep any order it doesn't have yet
-      const ids = new Set(r.orders.map(o => o.id));
-      const mine = new Map(saved.map(o => [o.id, o]));
-      saved = [...r.orders.map(o => mine.get(o.id)?.dirty ? mine.get(o.id) : {...o, synced: true}),
-               ...saved.filter(o => !ids.has(o.id))];
-      store.set('donuts.orders', saved);
-      renderChips(); renderList(); renderHome();
+      await syncList('orders', () => saved, v => { saved = v; store.set('donuts.orders', v); });
+      await syncList('exp', () => expenses, v => { expenses = v; store.set('donuts.exp', v); });
+      renderChips(); renderList(); renderHome(); renderWallet();
       cloudState(pendingTxt() ? '' : 'good', pendingTxt() || 'Sauvegardé');
     } catch (e) {
       if (e instanceof TypeError) cloudState('', 'Hors ligne' + (pendingTxt() ? ' · ' + pendingTxt() : '')); // no network
@@ -765,7 +820,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   $('cloudSt').addEventListener('click', sync);
   addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
-  setInterval(() => { if (saved.some(o => !o.synced || o.dirty)) sync(); }, 60000);
+  setInterval(() => { if ([...saved, ...expenses].some(o => !o.synced || o.dirty)) sync(); }, 60000);
 
   // ---------- Order panel: ticket, copy phone + address, call, delivered ----------
   const PHONE = '<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
@@ -860,15 +915,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   $('list').addEventListener('pointerup', () => endDrag(false));
   $('list').addEventListener('pointercancel', () => endDrag(true));
 
-  let toDelete = null;
-  const askDelete = x => {
-    toDelete = x;
-    $('delS').textContent = `${x.name} · ${label(sel)} · ${x.time}`;
-    openLayer($('mDel'));
-  };
+  // One confirm sheet for every delete
+  let onDelete = null;
+  const confirmDelete = (title, sub, run) => { $('delT').textContent = title; $('delS').textContent = sub; onDelete = run; openLayer($('mDel')); };
   $('delNo').addEventListener('click', back);
-  $('delGo').addEventListener('click', () => {
-    const x = toDelete; if (!x) return; toDelete = null;
+  $('delGo').addEventListener('click', () => { const run = onDelete; onDelete = null; if (run) run(); });
+  const askDelete = x => confirmDelete('Supprimer cette commande ?', `${x.name} · ${label(sel)} · ${x.time}`, () => {
     // Kept as a hidden "deleted" mark until the Sheet confirms, so it can't come back on the next sync
     if (x.o) { x.o.deleted = true; x.o.dirty = true; store.set('donuts.orders', saved); }
     else ORDERS[sel] = ORDERS[sel].filter(r => r !== x.r);
@@ -878,6 +930,98 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     back();
     setTimeout(() => { renderList(); renderChips(); renderHome(); }, card && !still ? 250 : 0);
     toast('Commande supprimée'); if (x.o) sync();
+  });
+
+  // ---------- Portefeuille: profit ring for a day, week, month or year, and the expenses ----------
+  const PER = [['j', 'Jour'], ['s', 'Semaine'], ['m', 'Mois'], ['a', 'Année']];
+  const CATS = ['Ingrédients', 'Emballage', 'Gaz', 'Livraison', 'Autre'];
+  let per = 'm', pBack = 0; // pBack = how many periods back from now
+  const range = (p, k) => {
+    if (p === 'j') { const a = addDays(TODAY, -k); return [a, addDays(a, 1)]; }
+    if (p === 's') { const a = addDays(monday(TODAY), -7 * k); return [a, addDays(a, 7)]; }
+    if (p === 'm') { const a = new Date(TODAY.getFullYear(), TODAY.getMonth() - k, 1); return [a, new Date(a.getFullYear(), a.getMonth() + 1, 1)]; }
+    const a = new Date(TODAY.getFullYear() - k, 0, 1); return [a, new Date(a.getFullYear() + 1, 0, 1)];
+  };
+  const perLabel = (p, k) => {
+    const a = range(p, k)[0];
+    if (p === 'j') return dayLabel(a);
+    if (p === 's') return k === 0 ? 'Cette semaine' : k === 1 ? 'Semaine passée' : weekTitle(a);
+    if (p === 'm') return cap(a.toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'}));
+    return String(a.getFullYear());
+  };
+  const periodStats = (p, k) => {
+    const [a, b] = range(p, k), from = iso(a), to = iso(b), inP = x => x.day >= from && x.day < to;
+    const ex = expenses.filter(e => !e.deleted && inP(e));
+    const sales = paid(live().filter(inP)), spent = ex.reduce((t, e) => t + (+e.amount || 0), 0);
+    return {sales, spent, profit: sales - spent, ex};
+  };
+  const PC = 2 * Math.PI * 80;
+  const renderWallet = () => {
+    if (!$('wallet').classList.contains('open')) return;
+    $('per').innerHTML = PER.map(([k, n]) => `<button role="tab" aria-selected="${k === per}" class="${k === per ? 'on' : ''}" data-p="${k}">${n}</button>`).join('');
+    $('pLbl').textContent = perLabel(per, pBack);
+    $('pNext').disabled = pBack === 0;
+    const x = periodStats(per, pBack), prev = periodStats(per, pBack + 1);
+    // Whole ring = sales; red = what expenses ate, green = what's left. All red when spending passes sales.
+    const e = x.sales ? Math.min(1, x.spent / x.sales) : x.spent ? 1 : 0, g = x.sales ? 1 - e : 0;
+    $('pArcE').style.strokeDasharray = `${e * PC} ${PC}`;
+    $('pArcP').style.strokeDasharray = `${Math.max(0, g * PC - (e && g ? 4 : 0))} ${PC}`;
+    $('pArcP').style.strokeDashoffset = -(e * PC + (e && g ? 2 : 0));
+    countTo($('pProfit'), x.profit, x.profit > 0 ? '+' : '', 700);
+    $('pProfit').classList.toggle('neg', x.profit < 0);
+    countTo($('pSales'), x.sales, '', 700); countTo($('pExp'), x.spent, '', 700);
+    // Sales, not profit: a % change of a profit that crosses zero means nothing
+    const ch = prev.sales ? Math.round((x.sales - prev.sales) / prev.sales * 100) : null;
+    $('pCmp').textContent = ch === null ? '' : `Ventes ${ch >= 0 ? '+' : ''}${ch} % vs ${perLabel(per, pBack + 1).toLowerCase()}`;
+    $('pCmp').className = 'cmp' + (ch === null ? '' : ch >= 0 ? ' up' : ' down');
+    $('pRing').setAttribute('aria-label', `${perLabel(per, pBack)} : ventes ${fmt(x.sales)} DA, dépenses ${fmt(x.spent)} DA, bénéfice ${fmt(x.profit)} DA`);
+    const list = [...x.ex].sort((a, b) => b.day.localeCompare(a.day) || String(b.created).localeCompare(String(a.created)));
+    $('pList').innerHTML = list.length ? '<h4>Dépenses</h4>' + list.map(e => `<div class="card ex"><span class="tx"><b>${esc(e.category)}${e.note ? ' · ' + esc(e.note) : ''}</b><small>${esc(dayLabel(new Date(e.day + 'T00:00')))}</small></span><span class="am">−${fmt(e.amount)}</span><button class="del" data-id="${esc(e.id)}" aria-label="Supprimer cette dépense">${BIN}</button></div>`).join('')
+      : '<div class="calm">Aucune dépense sur cette période</div>';
+  };
+  const setPeriod = (p, k) => { per = p; pBack = Math.max(0, k); renderWallet(); };
+  $('navWallet').addEventListener('click', () => { pBack = 0; openLayer($('wallet')); renderWallet(); });
+  $('walClose').addEventListener('click', back);
+  $('per').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) setPeriod(b.dataset.p, 0); });
+  $('pPrev').addEventListener('click', () => setPeriod(per, pBack + 1));
+  $('pNext').addEventListener('click', () => setPeriod(per, pBack - 1));
+  let px0 = null; // swipe the ring: right = further back, left = towards now
+  $('pRing').addEventListener('pointerdown', e => { px0 = e.clientX; });
+  $('pRing').addEventListener('pointerup', e => { if (px0 === null) return; const dx = e.clientX - px0; px0 = null; if (Math.abs(dx) > 45) setPeriod(per, pBack + (dx > 0 ? 1 : -1)); });
+  $('pRing').addEventListener('pointercancel', () => { px0 = null; });
+  $('pList').addEventListener('click', e => {
+    const b = e.target.closest('.del'); if (!b) return;
+    const x = expenses.find(y => y.id === b.dataset.id); if (!x) return;
+    confirmDelete('Supprimer cette dépense ?', `${x.category} · ${fmt(x.amount)} DA`, () => {
+      x.deleted = true; x.dirty = true; store.set('donuts.exp', expenses);
+      back(); renderWallet(); toast('Dépense supprimée'); sync();
+    });
+  });
+
+  // New expense: a category, an amount, an optional note, today or the 2 days before
+  let eCat, eDay;
+  const renderExpForm = () => {
+    $('pCat').innerHTML = CATS.map(c => `<button type="button" data-c="${c}" class="${c === eCat ? 'on' : ''}">${c}</button>`).join('');
+    $('pExDay').innerHTML = [0, 1, 2].map(k => `<button type="button" data-d="${k}" class="${k === eDay ? 'on' : ''}">${dayLabel(addDays(TODAY, -k))}</button>`).join('');
+  };
+  $('addExp').addEventListener('click', () => {
+    eCat = CATS[0]; eDay = 0; $('fAmt').value = ''; $('fNote').value = ''; $('eErr').textContent = ''; $('fAmt').classList.remove('bad');
+    renderExpForm(); openLayer($('mExp')); setTimeout(() => $('fAmt').focus(), 350);
+  });
+  $('mExp').addEventListener('click', e => {
+    const b = e.target.closest('button[data-c], button[data-d]'); if (!b) return;
+    if (b.dataset.c) eCat = b.dataset.c; else eDay = +b.dataset.d;
+    renderExpForm();
+  });
+  $('fAmt').addEventListener('input', () => { $('fAmt').classList.remove('bad'); $('eErr').textContent = ''; });
+  $('mExp').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = Math.round(+$('fAmt').value);
+    if (!(v > 0 && v < 1e8)) { $('fAmt').classList.add('bad'); $('eErr').textContent = 'Écrivez le montant'; return; }
+    expenses.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(),
+      day: iso(addDays(TODAY, -eDay)), category: eCat, amount: v, note: $('fNote').value.trim()});
+    store.set('donuts.exp', expenses);
+    back(); renderWallet(); toast('Dépense ajoutée'); sync();
   });
 
   renderChips(); renderList(); // after MENU and the icons exist

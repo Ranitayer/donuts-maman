@@ -7,11 +7,16 @@ const TOKEN = 'COLLE_TON_CODE_ICI';
 const SHEET = 'Commandes';
 const KEYS = ['id', 'created', 'day', 'time', 'name', 'phone', 'address', 'count', 'items', 'subtotal', 'discount', 'delivery', 'total', 'status'];
 const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adresse', 'Donuts', 'Détail', 'Sous-total', 'Remise', 'Livraison', 'Total', 'Statut'];
+// One tab per kind of record; body.sheet picks it (orders by default)
+const TABLES = {
+  orders: {name: SHEET, keys: KEYS, head: HEAD},
+  exp: {name: 'Dépenses', keys: ['id', 'created', 'day', 'category', 'amount', 'note'], head: ['ID', 'Créée le', 'Jour', 'Catégorie', 'Montant', 'Note']}
+};
 
-function sheet_() {
+function sheet_(t) {
   const ss = SpreadsheetApp.getActive();
-  let sh = ss.getSheetByName(SHEET);
-  if (!sh) { sh = ss.insertSheet(SHEET); sh.appendRow(HEAD); sh.setFrozenRows(1); }
+  let sh = ss.getSheetByName(t.name);
+  if (!sh) { sh = ss.insertSheet(t.name); sh.appendRow(t.head); sh.setFrozenRows(1); }
   return sh;
 }
 
@@ -30,7 +35,9 @@ function doPost(e) {
   try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({error: 'json'}); }
   if (body.token !== TOKEN) return out_({error: 'auth'});
 
-  const sh = sheet_();
+  const t = TABLES[body.sheet || 'orders'];
+  if (!t) return out_({error: 'sheet'});
+  const sh = sheet_(t), KEYS = t.keys;
   if (body.action === 'add') {
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
@@ -54,6 +61,7 @@ function doPost(e) {
       const last = sh.getLastRow();
       const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
       const col = KEYS.indexOf('status') + 1;
+      if (!col) return out_({error: 'action'});
       (body.orders || []).forEach(o => {
         const i = ids.indexOf(String(o.id));
         if (i > -1) sh.getRange(i + 2, col).setValue(cell_(o.status));
@@ -98,7 +106,7 @@ function doPost(e) {
 
   if (body.action === 'list') {
     const rows = sh.getDataRange().getDisplayValues().slice(1);
-    const num = ['count', 'subtotal', 'discount', 'delivery', 'total'];
+    const num = ['count', 'subtotal', 'discount', 'delivery', 'total', 'amount'];
     const orders = rows.filter(r => r[0]).map(r => {
       const o = {};
       KEYS.forEach((k, i) => { o[k] = num.indexOf(k) > -1 ? Number(String(r[i]).replace(/[^\d.-]/g, '')) || 0 : r[i]; });
