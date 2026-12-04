@@ -449,7 +449,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <button class="ok" type="submit">Acheter</button>
 </form>
 <form class="mini" id="mDonut" novalidate>
-  <h3>Nouveau donut</h3>
+  <h3 id="dT">Nouveau donut</h3>
   <label>Nom<input id="dName" maxlength="24" placeholder="Fraise"></label>
   <label>Prix de vente (DA)<input id="dPrice" type="number" inputmode="numeric" min="1" placeholder="150"></label>
   <div class="q">Couleur</div>
@@ -458,7 +458,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <div class="pills" id="dIng"></div>
   <div class="q">Les ingrédients « Tous » sont déjà inclus.</div>
   <div class="er" id="dErr"></div>
-  <button class="ok" type="submit">Ajouter le donut</button>
+  <button class="ok" type="submit" id="dOk">Ajouter le donut</button>
+  <button type="button" class="act" id="dDel" style="color:var(--red)">Supprimer ce donut</button>
 </form>
 <form class="mini" id="mWaste" novalidate>
   <h3>Donuts invendus</h3>
@@ -1204,7 +1205,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
         ? r.l.map(e => `<div class="ln sm"><span>${esc(e.item)}</span><span>${da(per1(e))}</span></div>`).join('') +
           `<hr><div class="ln"><span>Coût</span><span>${da(r.cost)}</span></div><div class="ln"><span>Prix de vente</span><span>${price} DA</span></div><hr>` +
           `<div class="ln tt"><span>Gain par donut</span><span>${da(price - r.cost)}</span></div>`
-        : `<div class="em">Rien encore pour ce donut.</div>`) + `<div class="em"><button type="button" id="kGo">+ Ingrédient pour ${esc(kSel)}</button></div>`;
+        : `<div class="em">Rien encore pour ce donut.</div>`) + `<div class="em"><button type="button" id="kGo">+ Ingrédient pour ${esc(kSel)}</button> · <button type="button" id="kEdit">Modifier</button></div>`;
     }
     const list = kits(), bought = latest(isSpend);
     // Tap a row to change its price; the basket asks how many were bought
@@ -1223,6 +1224,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   });
   $('kRc').addEventListener('click', e => {
     if (e.target.id === 'kNew') return openDonut();
+    if (e.target.id === 'kEdit') return openDonut(menuRows.find(d => !d.deleted && d.name === kSel));
     if (e.target.id === 'kGo') { pickItem(''); bFor = new Set([kSel]); renderBuy(); $('buyH').scrollIntoView({behavior: 'smooth'}); setTimeout(() => $('bName').focus({preventScroll: true}), 400); }
   });
 
@@ -1310,17 +1312,48 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   });
 
   // New donut: name, price, colour, and which of the donut-specific ingredients it shares
+  // An ingredient's donuts are a ", " list; add or remove one name on every record of that item
+  const setUse = (k, name, on) => {
+    for (const x of expenses) {
+      if (x.deleted || !x.item || key(x.item) !== k || x.donuts === 'Tous') continue;
+      const l = String(x.donuts || '').split(', ').filter(Boolean), has = l.includes(name);
+      if (on === has) continue;
+      x.donuts = (on ? [...l, name] : l.filter(n => n !== name)).join(', '); x.dirty = true;
+    }
+  };
+  // A renamed donut keeps its ingredients and its past orders ("3 Fraise" → "3 Fraise rose")
+  const renameDonut = (from, to) => {
+    for (const x of expenses) if (!x.deleted && x.donuts !== 'Tous' && String(x.donuts).split(', ').includes(from)) { x.donuts = String(x.donuts).split(', ').map(n => n === from ? to : n).join(', '); x.dirty = true; }
+    for (const o of saved) {
+      if (o.deleted || !o.items) continue;
+      const items = String(o.items).split(', ').map(t => t.replace(/^(\d+) (.+)$/, (m, c, n) => n === from ? `${c} ${to}` : m)).join(', ');
+      if (items !== o.items) { o.items = items; o.dirty = true; }
+    }
+    store.set('donuts.exp', expenses); store.set('donuts.orders', saved);
+  };
+  $('dDel').addEventListener('click', () => {
+    const d = dEdit; if (!d) return;
+    confirmDelete(`Supprimer ${d.name} ?`, 'Il disparaît du menu. Les commandes passées restent.', () => {
+      d.deleted = true; d.dirty = true; store.set('donuts.menu', menuRows); setMenu();
+      for (const e of kits()) if (e.donuts !== 'Tous') setUse(key(e.item), d.name, false);
+      store.set('donuts.exp', expenses);
+      history.go(-2); renderKit(); toast(`${d.name} supprimé`); sync(); // closes the confirm and the donut form
+    });
+  });
   const COLORS = ['#5a3218', '#e8a23c', '#c98a4b', '#8fc46a', '#e05a7a', '#b03a3a', '#5aa0e0', '#9a6ad0', '#f3e2a9', '#ece7df'];
-  let dCol, dIng;
+  let dCol, dIng, dEdit = null; // dEdit = the menu row being changed
   const renderDonut = () => {
     $('dCol').innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" class="${c === dCol ? 'on' : ''}" style="background:${c}" aria-label="Couleur ${c}" aria-pressed="${c === dCol}"></button>`).join('');
     const own = kits().filter(e => e.donuts !== 'Tous');
     $('dIngQ').hidden = $('dIng').hidden = !own.length;
     $('dIng').innerHTML = own.map(e => `<button type="button" data-i="${esc(key(e.item))}" class="${dIng.has(key(e.item)) ? 'on' : ''}" aria-pressed="${dIng.has(key(e.item))}">${esc(e.item)}</button>`).join('');
   };
-  const openDonut = () => {
-    dCol = COLORS[MENU.length % COLORS.length]; dIng = new Set();
-    $('dName').value = ''; $('dPrice').value = ''; $('dErr').textContent = ''; $('dName').classList.remove('bad'); $('dPrice').classList.remove('bad');
+  const openDonut = (d = null) => {
+    dEdit = d;
+    dCol = d ? d.color : COLORS[MENU.length % COLORS.length];
+    dIng = new Set(d ? kits().filter(e => e.donuts !== 'Tous' && uses(e, d.name)).map(e => key(e.item)) : []);
+    $('dT').textContent = d ? 'Modifier le donut' : 'Nouveau donut'; $('dOk').textContent = d ? 'Enregistrer' : 'Ajouter le donut'; $('dDel').hidden = !d;
+    $('dName').value = d ? d.name : ''; $('dPrice').value = d ? d.price : ''; $('dErr').textContent = ''; $('dName').classList.remove('bad'); $('dPrice').classList.remove('bad');
     renderDonut(); openLayer($('mDonut')); setTimeout(() => $('dName').focus(), 350);
   };
   $('mDonut').addEventListener('click', e => {
@@ -1336,15 +1369,19 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const bad = (id, t) => { $(id).classList.add('bad'); $('dErr').textContent = t; };
     if (!name) return bad('dName', 'Écrivez le nom');
     if (/[",<>&]/.test(name)) return bad('dName', 'Sans virgule ni guillemets'); // names are joined with ", " in orders and ingredients
-    if (MENU.some(([n]) => key(n) === key(name))) return bad('dName', 'Ce donut existe déjà');
+    if (MENU.some(([n]) => key(n) === key(name) && n !== dEdit?.name)) return bad('dName', 'Ce donut existe déjà');
     if (!(price > 0 && price < 1e5)) return bad('dPrice', 'Écrivez le prix');
-    menuRows.push({id: newId(), created: new Date().toISOString(), name, price, color: dCol});
+    const old = dEdit?.name;
+    if (dEdit) {
+      Object.assign(dEdit, {name, price, color: dCol, dirty: true});
+      if (old !== name) renameDonut(old, name);
+    } else menuRows.push({id: newId(), created: new Date().toISOString(), name, price, color: dCol});
     store.set('donuts.menu', menuRows); setMenu();
-    // its specific ingredients now list this donut too (latest record and the buying reference, so the next purchase keeps it)
-    const all = latest(() => true), refs = latest(x => x.category === REF);
-    for (const k of dIng) for (const x of new Set([all.get(k), refs.get(k)])) if (x && x.donuts !== 'Tous') { x.donuts = x.donuts ? x.donuts + ', ' + name : name; x.dirty = true; }
-    if (dIng.size) store.set('donuts.exp', expenses);
-    kSel = name; back(); renderKit(); toast(`${name} ajouté`); sync();
+    // which donut-specific ingredients it uses, on every record of the item so the next purchase keeps it
+    for (const e of kits()) if (e.donuts !== 'Tous') setUse(key(e.item), name, dIng.has(key(e.item)));
+    store.set('donuts.exp', expenses);
+    kSel = name; back(); renderKit(); renderList(); toast(dEdit ? `${name} modifié` : `${name} ajouté`); sync();
+    if (dEdit) return;
     setTimeout(() => {
       $('kCar').querySelector('.has')?.scrollIntoView({inline: 'center', block: 'nearest', behavior: 'smooth'});
       if (!dIng.size) { pickItem(''); bFor = new Set([name]); renderBuy(); $('buyH').scrollIntoView({behavior: 'smooth'}); } // straight to its own ingredients
