@@ -64,6 +64,38 @@ function doPost(e) {
     return out_({ok: true});
   }
 
+  // Rewrite whole orders after an edit (adds them if the Sheet lost them)
+  if (body.action === 'update') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const last = sh.getLastRow();
+      const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
+      (body.orders || []).forEach(o => {
+        const i = ids.indexOf(String(o.id)), row = KEYS.map(k => cell_(o[k]));
+        if (i > -1) sh.getRange(i + 2, 1, 1, KEYS.length).setValues([row]); else sh.appendRow(row);
+      });
+    } finally {
+      lock.releaseLock();
+    }
+    return out_({ok: true});
+  }
+
+  // Remove orders by id, bottom up so row numbers stay right
+  if (body.action === 'delete') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const last = sh.getLastRow();
+      const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
+      const gone = (body.ids || []).map(String);
+      for (let i = ids.length - 1; i >= 0; i--) if (gone.indexOf(ids[i]) > -1) sh.deleteRow(i + 2);
+    } finally {
+      lock.releaseLock();
+    }
+    return out_({ok: true});
+  }
+
   if (body.action === 'list') {
     const rows = sh.getDataRange().getDisplayValues().slice(1);
     const num = ['count', 'subtotal', 'discount', 'delivery', 'total'];

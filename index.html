@@ -77,7 +77,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .nh b{margin-left:auto;background:var(--or);color:var(--or-ink);font-size:12px;font-weight:600;min-width:22px;height:22px;border-radius:99px;display:grid;place-items:center;padding:0 6px}
 .notifs{display:flex;flex-direction:column;gap:8px;flex:none}
 .nt{display:flex;align-items:center;gap:12px;padding:11px 14px;transition:transform .15s}
-.nt:active,.ord:active,.chip:active{transform:scale(.96)}
+.nt:active,.ord:not(.open):active,.chip:active{transform:scale(.96)}
 .nt .ni{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none}
 .nt .ni .i{width:22px;height:22px}
 .nt .tx{flex:1}
@@ -108,7 +108,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .chip.on{background:var(--or);color:var(--or-ink)}
 .chip.on i{background:#0003;color:var(--or-ink)}
 .list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
-.ord{display:flex;align-items:center;gap:12px;padding:13px 16px;flex:none;transition:transform .15s}
+.ord{flex:none;overflow:hidden;touch-action:pan-y;transition:transform .15s,background .3s,opacity .25s}
 .ord .t{width:40px;color:var(--mute);font-size:15px}
 .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:500;flex:none}
 .ord .who{flex:1}
@@ -195,11 +195,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .pills button{height:44px;padding:0 16px;border-radius:99px;background:#1c1c1c;font-size:15px;font-weight:500;display:grid;place-items:center;transition:background .2s,color .2s}
 .pills button.on{background:var(--or);color:var(--or-ink)}
 .ok{height:54px;border-radius:18px;background:var(--or);color:var(--or-ink);display:grid;place-items:center;font-size:17px;font-weight:600}
-.ord{width:100%;box-sizing:border-box;text-align:start}
+.oh{display:flex;align-items:center;gap:12px;padding:13px 16px;width:100%;box-sizing:border-box;text-align:start}
+/* the card unfolds in place: grid rows 0fr -> 1fr animates to the content's real height */
+.ox{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1)}
+.ox>div{min-height:0;overflow:hidden}
+.ox>div>div{padding:2px 12px 12px;opacity:0;transform:translateY(-8px);transition:opacity .3s,transform .4s cubic-bezier(.22,1,.36,1)}
+.ord.open{background:#171717}
+.ord.open .ox{grid-template-rows:1fr}
+.ord.open .ox>div>div{opacity:1;transform:none;transition-delay:.08s}
+.ord.kill{background:var(--red-bg)}
 .ord.done .who b{color:#9a9a9a}
-.oh b{display:block;font-size:24px;font-weight:600;line-height:1.2}
-.oh small{color:var(--mute);font-size:15px}
-#mOrder .rc{margin:0 0 6px}
+.ord .rc{margin:0 0 14px}
 .oc{display:flex;align-items:center;gap:10px;background:#e6dccb;border-radius:14px;padding:10px 10px 10px 14px;margin-top:12px}
 .oc div{flex:1}
 .oc b{display:block;font-size:17px;font-weight:600}
@@ -213,7 +219,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .act .i{width:22px;height:22px}
 .act.liv{background:var(--or);color:var(--or-ink)}
 .act.liv.done{background:#0f2a18;color:#6fe39a}
-.act.liv.done .i{animation:pop .35s}
+.act.liv.pop .i{animation:pop .35s}
+.act.sm{height:46px;font-size:15px;font-weight:500;color:#bbb}
+.act.sm .i{width:19px;height:19px}
+.act.del{color:var(--red)}
+.act.go{background:var(--red);color:#1a0300}
+#mDel p{margin:-6px 0 4px;color:var(--mute)}
 @keyframes pop{50%{transform:scale(1.35)}}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);z-index:9;background:#0f2a18;color:#6fe39a;padding:12px 18px;border-radius:16px;font-weight:500;transform:translate(-50%,-140%);transition:transform .4s cubic-bezier(.22,1,.36,1);white-space:nowrap}
 .toast.show{transform:translate(-50%,0)}
@@ -299,7 +310,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <label>Autre montant (DA)<input id="fDisc" type="number" inputmode="numeric" min="0" placeholder="150"></label>
   <button class="ok" type="submit">OK</button>
 </form>
-<div class="mini" id="mOrder" role="dialog" aria-label="Commande"></div>
+<div class="mini" id="mDel" role="alertdialog" aria-modal="true" aria-labelledby="delT">
+  <h3 id="delT">Supprimer cette commande ?</h3><p id="delS"></p>
+  <div class="oa"><button class="act" id="delNo">Annuler</button><button class="act go" id="delGo">Supprimer</button></div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <nav class="nav" aria-label="Navigation">
@@ -356,7 +370,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // Sample orders only show until the Sheet is connected
   const ordersOn = off => {
     const day = iso(dayAt(off));
-    const real = saved.filter(o => o.day === day).map(o => ({time: o.time, name: o.name, what: `${o.count} donuts · ${fmt(o.total)} DA`, st: o.status === 'livrée' ? 'done' : 'later', o}));
+    const real = saved.filter(o => o.day === day && !o.deleted).map(o => ({time: o.time, name: o.name, what: `${o.count} donuts · ${fmt(o.total)} DA`, st: o.status === 'livrée' ? 'done' : 'later', o}));
     const samples = cloud ? [] : (ORDERS[off] || []).map(r => ({time: r[0], name: r[1], what: r[2], st: r[3] || 'later', r}));
     return [...samples, ...real].sort((a, b) => parseInt(a.time) - parseInt(b.time));
   };
@@ -476,15 +490,19 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     $('chips').innerHTML = [0,1,2,3,4,5,6].map(off =>
       `<button class="chip${off === sel ? ' on' : ''}" role="tab" aria-selected="${off === sel}" data-off="${off}">${label(off)}<i>${ordersOn(off).length}</i></button>`).join('');
   };
-  let shown = [];
+  let shown = [], openKey = null, animSel = null;
+  const keyOf = x => x.o ? x.o.id : x.r;
   const renderList = () => {
-    const list = shown = ordersOn(sel);
-    $('list').innerHTML = list.length ? list.map(({time: t, name, what, st}, i) => {
+    const list = shown = ordersOn(sel), anim = animSel !== sel; animSel = sel; // cards fly in only when the day changes
+    $('list').innerHTML = list.length ? list.map((x, i) => {
+      const {time: t, name, what, st} = x, open = keyOf(x) === openKey;
       const [bg, fg] = AV[name.charCodeAt(0) % AV.length];
-      return `<button class="card ord up${st === 'next' ? ' next' : ''}${st === 'done' ? ' done' : ''}" style="animation-delay:${i * 0.06}s" data-i="${i}">
+      return `<div class="card ord${anim ? ' up' : ''}${st === 'next' ? ' next' : ''}${st === 'done' ? ' done' : ''}${open ? ' open' : ''}" style="animation-delay:${i * 0.06}s" data-i="${i}">
+        <button class="oh" aria-expanded="${open}">
         <span class="t">${esc(t)}</span>
         <span class="av" style="background:${bg};color:${fg}">${esc(name.slice(0, 2).toUpperCase())}</span>
-        <span class="who"><b>${esc(name)}</b><small>${esc(what)}</small></span>${ICON[st]}</button>`;
+        <span class="who"><b>${esc(name)}</b><small>${esc(what)}</small></span>${ICON[st]}</button>
+        <div class="ox"><div><div>${orderBody(x)}</div></div></div></div>`;
     }).join('') : `<div class="empty up"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Aucune commande</div>`;
   };
   $('chips').addEventListener('click', e => {
@@ -492,7 +510,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     sel = +c.dataset.off; renderChips(); renderList();
     $('chips').children[sel].scrollIntoView({inline: 'center', block: 'nearest', behavior: still ? 'auto' : 'smooth'});
   });
-  renderChips(); renderList();
 
   // Page jumps
   const toPage = n => $('pages').scrollTo({top: n * $('pages').clientHeight, behavior: still ? 'auto' : 'smooth'});
@@ -513,7 +530,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
                 ['Chocolat', 100, '#7a4a2a'], ['Vanille', 100, '#f3e2a9'], ['Sucre', 100, '#ece7df']];
   const DELIVERY_FEE = 200, FREE_FROM = 1000;
   const DISCOUNTS = [['5 %', 'pct', 5], ['10 %', 'pct', 10], ['20 %', 'pct', 20], ['−50 DA', 'amt', 50], ['−100 DA', 'amt', 100], ['−200 DA', 'amt', 200]];
-  let cart, disc, freeManual, client, when;
+  let cart, disc, freeManual, client, when, editing = null;
   const reset = () => {
     cart = {}; disc = null; freeManual = false; client = {name: '', phone: '', addr: ''};
     const h = new Date().getHours() + 1;
@@ -566,7 +583,18 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   };
   addEventListener('popstate', closeTop);
   const back = () => history.back();
-  const openSheet = () => { reset(); $('msg').textContent = ''; $('rwClient').classList.remove('err'); renderAll(); openLayer($('sheet')); };
+  const openSheet = () => { reset(); editing = null; showSheet('Nouvelle commande', 'Valider la commande'); };
+  const showSheet = (title, cta) => { $('shTitle').textContent = title; $('cta').textContent = cta; $('msg').textContent = ''; $('rwClient').classList.remove('err'); renderAll(); openLayer($('sheet')); };
+  // shortcut: a % discount comes back as its DA amount, so it won't follow cart changes; store the type if that matters
+  const openEdit = o => {
+    reset(); editing = o;
+    for (const t of (o.items || '').split(',')) { const n = parseInt(t), k = t.trim().replace(/^\d+\s*/, ''); if (n > 0 && MENU.some(([m]) => m === k)) cart[k] = n; }
+    disc = o.discount ? {type: 'amt', v: o.discount} : null;
+    freeManual = !o.delivery && o.subtotal < FREE_FROM;
+    client = {name: o.name, phone: o.phone || '', addr: o.address || ''};
+    when = {off: diffDays(new Date(o.day + 'T00:00'), TODAY), h: parseInt(o.time) || 12};
+    showSheet('Modifier la commande', 'Enregistrer');
+  };
   $('shClose').addEventListener('click', back);
   $('bd').addEventListener('click', back);
   addEventListener('keydown', e => { if (e.key === 'Escape' && layers.length) back(); });
@@ -638,15 +666,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const t = totals();
     if (!t.count) { $('msg').textContent = 'Ajoutez au moins un donut'; $('rc').classList.remove('shake'); $('rc').offsetWidth; $('rc').classList.add('shake'); return; }
     if (!client.name) { $('msg').textContent = 'Ajoutez le client'; $('rwClient').classList.add('err'); return; }
-    saved.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(),
+    const fields = {
       day: iso(dayAt(when.off)), time: when.h + 'h', name: client.name, phone: client.phone, address: client.addr,
       count: t.count, items: MENU.filter(([n]) => cart[n]).map(([n]) => cart[n] + ' ' + n).join(', '),
-      subtotal: t.sub, discount: t.off, delivery: t.deliv, total: t.total, status: 'à faire'
-    });
+      subtotal: t.sub, discount: t.off, delivery: t.deliv, total: t.total
+    };
+    if (editing) Object.assign(editing, fields, {dirty: true});
+    else saved.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(), ...fields, status: 'à faire'});
     store.set('donuts.orders', saved);
-    sel = when.off; renderChips(); renderList(); renderWeek();
-    back(); toast('Commande ajoutée ✓'); sync();
+    if (editing) openKey = editing.id;
+    sel = Math.max(0, Math.min(6, when.off)); renderChips(); renderList(); renderWeek();
+    back(); toast(editing ? 'Commande modifiée ✓' : 'Commande ajoutée ✓'); editing = null; sync();
   });
 
   // ---------- Google Sheets sync ----------
@@ -660,18 +690,27 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     if (syncing) { again = true; return; } syncing = true;
     cloudState('busy', 'Synchronisation…');
     try {
-      const pending = saved.filter(o => !o.synced);
+      const pending = saved.filter(o => !o.synced && !o.deleted);
       if (pending.length) {
         const r = await call({action: 'add', orders: pending});
         if (!r.ok) throw new Error(r.error);
         pending.forEach(o => { o.synced = true; o.dirty = false; });
         store.set('donuts.orders', saved);
       }
-      const changed = saved.filter(o => o.synced && o.dirty).map(o => ({id: o.id, status: o.status}));
-      if (changed.length) {
-        const r = await call({action: 'status', orders: changed});
+      saved = saved.filter(o => !(o.deleted && !o.synced)); // deleted before it ever reached the Sheet
+      const gone = saved.filter(o => o.deleted).map(o => o.id);
+      if (gone.length) {
+        const r = await call({action: 'delete', ids: gone});
         if (!r.ok) throw new Error(r.error);
-        changed.forEach(c => { const o = saved.find(x => x.id === c.id); if (o && o.status === c.status) o.dirty = false; });
+        saved = saved.filter(o => !gone.includes(o.id));
+        store.set('donuts.orders', saved);
+      }
+      const changed = saved.filter(o => o.synced && o.dirty);
+      if (changed.length) {
+        const sent = new Map(changed.map(o => [o.id, JSON.stringify(o)]));
+        const r = await call({action: 'update', orders: changed});
+        if (!r.ok) throw new Error(r.error);
+        changed.forEach(o => { if (JSON.stringify(o) === sent.get(o.id)) o.dirty = false; }); // edited again meanwhile: send again next time
         store.set('donuts.orders', saved);
       }
       const r = await call({action: 'list'});
@@ -679,7 +718,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       // The Sheet is the truth; keep any order it doesn't have yet
       const ids = new Set(r.orders.map(o => o.id));
       const mine = new Map(saved.map(o => [o.id, o]));
-      saved = [...r.orders.map(o => mine.get(o.id)?.dirty ? {...o, status: mine.get(o.id).status, synced: true, dirty: true} : {...o, synced: true}),
+      saved = [...r.orders.map(o => mine.get(o.id)?.dirty ? mine.get(o.id) : {...o, synced: true}),
                ...saved.filter(o => !ids.has(o.id))];
       store.set('donuts.orders', saved);
       renderChips(); renderList(); showDay();
@@ -698,53 +737,116 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const PHONE = '<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
   const CHECK = '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
   const COPY = '<svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
-  let cur = null;
-  const livBtn = done => `${CHECK}${done ? 'Livrée' : 'Livrer'}`;
-  const openOrder = x => {
-    cur = x;
+  const PEN = '<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>';
+  const BIN = '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+  // The unfolded part of a card: ticket, phone + address with copy, then Appeler / Livrer / Modifier / Supprimer
+  function orderBody(x) {
     const o = x.o || {}, done = x.st === 'done';
     const items = (o.items || '').split(',').map(t => t.trim()).filter(Boolean).map(t => {
       const n = parseInt(t), name = t.replace(/^\d+\s*/, ''), m = MENU.find(([k]) => k === name);
       return `<div class="ln"><span>${n} × ${esc(name)}</span><span>${m ? fmt(n * m[1]) : ''}</span></div>`;
     }).join('');
-    const contact = [o.phone, o.address].filter(Boolean);
-    $('mOrder').innerHTML = `
-      <div class="oh"><b>${esc(x.name)}</b><small>${esc(label(sel))} · ${esc(x.time)} · ${esc(x.o ? o.count + ' donuts' : x.what)}</small></div>
-      <div class="rc">${x.o ? `${items}<hr>
+    return `<div class="rc">${x.o ? `${items}<hr>
         ${o.discount ? `<div class="ln sm"><span>Remise</span><span>−${fmt(o.discount)}</span></div>` : ''}
         <div class="ln sm"><span>Livraison</span><span class="${o.delivery ? '' : 'gr'}">${o.delivery ? fmt(o.delivery) : 'Gratuite'}</span></div>
         <div class="ln tt"><span>Total</span><span>${fmt(o.total)} DA</span></div>` : `<div class="ln"><span>${esc(x.what)}</span></div>`}
-        ${contact.length ? `<div class="oc"><div>${o.phone ? `<b>${esc(o.phone)}</b>` : ''}${o.address ? `<small>${esc(o.address)}</small>` : ''}</div><button class="cpy" id="oCopy" aria-label="Copier téléphone et adresse">${COPY}</button></div>` : ''}
+        ${o.phone || o.address ? `<div class="oc"><div>${o.phone ? `<b>${esc(o.phone)}</b>` : ''}${o.address ? `<small>${esc(o.address)}</small>` : ''}</div><button class="cpy" data-a="copy" aria-label="Copier téléphone et adresse">${COPY}</button></div>` : ''}
       </div>
       <div class="oa">
         ${o.phone ? `<a class="act" href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}">${PHONE}Appeler</a>` : '<span></span>'}
-        <button class="act liv${done ? ' done' : ''}" id="oLiv">${livBtn(done)}</button>
+        <button class="act liv${done ? ' done' : ''}" data-a="liv">${CHECK}${done ? 'Livrée' : 'Livrer'}</button>
+        ${x.o ? `<button class="act sm" data-a="edit">${PEN}Modifier</button>` : '<span></span>'}
+        <button class="act sm del" data-a="del">${BIN}Supprimer</button>
       </div>`;
-    openLayer($('mOrder'));
-  };
-  $('list').addEventListener('click', e => { const b = e.target.closest('.ord'); if (b) openOrder(shown[+b.dataset.i]); });
+  }
+  const cardOf = x => $('list').querySelector(`.ord[data-i="${shown.indexOf(x)}"]`);
 
   const copyText = async t => {
     try { await navigator.clipboard.writeText(t); return true; } catch {}
     const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = 0;
     document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok;
   };
-  $('mOrder').addEventListener('click', async e => {
-    if (e.target.closest('#oCopy')) {
-      const o = cur.o, ok = await copyText([o.phone, o.address].filter(Boolean).join(' – '));
-      const b = $('oCopy'); b.classList.toggle('copied', ok); b.innerHTML = ok ? CHECK : COPY;
+  let swallow = false;
+  $('list').addEventListener('click', async e => {
+    if (swallow) { swallow = false; return; }
+    const card = e.target.closest('.ord'); if (!card) return;
+    const x = shown[+card.dataset.i];
+    if (e.target.closest('.oh')) { // one card open at a time
+      const open = !card.classList.contains('open');
+      for (const c of $('list').querySelectorAll('.ord.open')) { c.classList.remove('open'); c.querySelector('.oh').setAttribute('aria-expanded', false); }
+      card.classList.toggle('open', open); card.querySelector('.oh').setAttribute('aria-expanded', open);
+      openKey = open ? keyOf(x) : null;
+      if (open) setTimeout(() => card.scrollIntoView({block: 'nearest', behavior: still ? 'auto' : 'smooth'}), 300);
+      return;
+    }
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'copy') {
+      const b = e.target.closest('.cpy'), ok = await copyText([x.o.phone, x.o.address].filter(Boolean).join(' – '));
+      b.classList.toggle('copied', ok); b.innerHTML = ok ? CHECK : COPY;
       toast(ok ? 'Téléphone et adresse copiés ✓' : 'Copie impossible');
-      setTimeout(() => { if ($('oCopy')) { $('oCopy').classList.remove('copied'); $('oCopy').innerHTML = COPY; } }, 1800);
+      setTimeout(() => { b.classList.remove('copied'); b.innerHTML = COPY; }, 1800);
     }
-    if (e.target.closest('#oLiv')) {
-      const done = cur.st !== 'done';
-      cur.st = done ? 'done' : 'later';
-      if (cur.o) { cur.o.status = done ? 'livrée' : 'à faire'; cur.o.dirty = true; store.set('donuts.orders', saved); sync(); }
-      else cur.r[3] = cur.st; // sample order: on screen only
-      const b = $('oLiv'); b.classList.toggle('done', done); b.innerHTML = livBtn(done);
-      renderList();
+    if (a === 'liv') {
+      const done = x.st !== 'done';
+      if (x.o) { x.o.status = done ? 'livrée' : 'à faire'; x.o.dirty = true; store.set('donuts.orders', saved); sync(); }
+      else x.r[3] = done ? 'done' : 'later'; // sample order: on screen only
+      renderList(); renderChips();
+      if (done) cardOf(shown.find(y => keyOf(y) === keyOf(x)))?.querySelector('.liv').classList.add('pop');
     }
+    if (a === 'edit') openEdit(x.o);
+    if (a === 'del') askDelete(x);
   });
+
+  // Hold and slide a card to the left to delete it (asks first)
+  let drag = null;
+  $('list').addEventListener('pointerdown', e => {
+    const card = e.target.closest('.ord'); if (!card || !e.target.closest('.oh')) return;
+    drag = {card, x0: e.clientX, y0: e.clientY, dx: 0, on: false};
+  });
+  $('list').addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.on) {
+      if (Math.abs(dy) > 12) { drag = null; return; } // vertical: let the list scroll
+      if (Math.abs(dx) < 12) return;
+      drag.on = true; drag.card.setPointerCapture(e.pointerId); drag.card.style.transition = 'none';
+    }
+    drag.dx = Math.min(0, dx);
+    drag.card.style.transform = `translateX(${drag.dx}px)`;
+    drag.card.classList.toggle('kill', drag.dx < -drag.card.offsetWidth * 0.35);
+  });
+  const endDrag = cancel => {
+    if (!drag) return;
+    const {card, on, dx} = drag; drag = null;
+    if (!on) return;
+    swallow = true; setTimeout(() => { swallow = false; }, 400);
+    card.style.transition = ''; card.style.transform = ''; card.classList.remove('kill');
+    if (!cancel && dx < -card.offsetWidth * 0.35) askDelete(shown[+card.dataset.i]);
+  };
+  $('list').addEventListener('pointerup', () => endDrag(false));
+  $('list').addEventListener('pointercancel', () => endDrag(true));
+
+  let toDelete = null;
+  const askDelete = x => {
+    toDelete = x;
+    $('delS').textContent = `${x.name} · ${label(sel)} · ${x.time}`;
+    openLayer($('mDel'));
+  };
+  $('delNo').addEventListener('click', back);
+  $('delGo').addEventListener('click', () => {
+    const x = toDelete; if (!x) return; toDelete = null;
+    // Kept as a hidden "deleted" mark until the Sheet confirms, so it can't come back on the next sync
+    if (x.o) { x.o.deleted = true; x.o.dirty = true; store.set('donuts.orders', saved); }
+    else ORDERS[sel] = ORDERS[sel].filter(r => r !== x.r);
+    if (keyOf(x) === openKey) openKey = null;
+    const card = cardOf(x);
+    if (card) { card.style.transform = 'translateX(-110%)'; card.style.opacity = 0; }
+    back();
+    setTimeout(() => { renderList(); renderChips(); renderWeek(); }, card && !still ? 250 : 0);
+    toast('Commande supprimée'); if (x.o) sync();
+  });
+
+  renderChips(); renderList(); // after MENU and the icons exist
 
   // One-time setup link: …/donuts-maman/#connect=<script id>.<code>
   const connect = () => {
