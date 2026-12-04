@@ -39,6 +39,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .arc{stroke:var(--or);stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.22,1,.36,1)}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .tot{font-size:clamp(18px,19cqi,40px);font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ring{display:block;padding:0;color:inherit}
+.ring:active{transform:scale(.97)}
+.nt.late{background:var(--red-bg)}.nt.late .ni{background:#3a1410;color:var(--red)}.nt.late .when{color:var(--red)}
+.calm{color:var(--mute);font-size:15px;text-align:center;padding:14px 0}
 .goal{margin-top:4px;color:var(--or);font-size:clamp(12px,8cqi,15px);font-weight:500}
 .day{flex:1;display:flex;flex-direction:column;gap:8px}
 .dm{background:var(--or);color:var(--or-ink);border-radius:18px;padding:9px 14px;transition:background .3s,color .3s}
@@ -238,10 +242,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   <section class="page" id="p1" aria-label="Accueil">
     <div class="hero up">
-      <div class="ring" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
+      <button class="ring" id="ring" aria-label="Objectif du mois">
         <svg viewBox="0 0 260 260" aria-hidden="true"><circle class="trk" cx="130" cy="130" r="112"/><circle class="arc" id="arc" cx="130" cy="130" r="112"/></svg>
-        <div class="mid"><div class="tot" id="tot">0</div><div class="goal"><span id="pct">0</span> %</div></div>
-      </div>
+        <div class="mid"><div class="tot" id="tot">0</div><div class="goal" id="goalTx">Objectif ?</div></div>
+      </button>
       <div class="day" aria-live="polite">
         <div class="dm" id="dm"><small id="dLbl">Aujourd'hui</small><b><span id="dMoney">0</span><span class="cur"> DA</span></b></div>
         <div class="ds"><div><b id="dOrd">0</b><small>cmd</small></div><div><b id="dDon">0</b><small>donuts</small></div></div>
@@ -265,7 +269,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   <section class="page" id="p2" aria-label="Commandes">
     <div class="top">
-      <div><small>Total</small><b>48 750 DA<button class="cst" id="cloudSt" aria-label="Non connecté" title="Non connecté"></button></b></div>
+      <div><small>Total</small><b><span id="tot2">0</span>&nbsp;DA<button class="cst" id="cloudSt" aria-label="Non connecté" title="Non connecté"></button></b></div>
       <svg viewBox="0 0 60 60" width="56" height="56" aria-hidden="true" style="transform:rotate(-90deg)"><circle cx="30" cy="30" r="23" fill="none" stroke="#1a1a1a" stroke-width="8"/><circle cx="30" cy="30" r="23" fill="none" stroke="#ff8a3d" stroke-width="8" stroke-linecap="round" stroke-dasharray="92.5 144.5"/></svg>
     </div>
     <div class="chips" id="chips" role="tablist" aria-label="Jour"></div>
@@ -310,6 +314,11 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <label>Autre montant (DA)<input id="fDisc" type="number" inputmode="numeric" min="0" placeholder="150"></label>
   <button class="ok" type="submit">OK</button>
 </form>
+<form class="mini" id="mGoal" novalidate>
+  <h3>Objectif du mois</h3>
+  <label>Combien veux-tu gagner ce mois-ci ? (DA)<input id="fGoal" type="number" inputmode="numeric" min="1" placeholder="60000"></label>
+  <button class="ok" type="submit">OK</button>
+</form>
 <div class="mini" id="mDel" role="alertdialog" aria-modal="true" aria-labelledby="delT">
   <h3 id="delT">Supprimer cette commande ?</h3><p id="delS"></p>
   <div class="oa"><button class="act" id="delNo">Annuler</button><button class="act go" id="delGo">Supprimer</button></div>
@@ -327,7 +336,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <script>
 {
   // Sample values until real data exists
-  const TOTAL = 48750, GOAL_PCT = 64;
   const ORDERS = { // key = days from today
     0: [['14h','Karim','3 premium','done'],['16h','Amina','10 mix','next'],['18h','Sara','12 simples'],['19h','Yacine','6 premium']],
     1: [['10h','Nadia','6 simples'],['17h','Rachid','4 premium']],
@@ -375,15 +383,21 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     return [...samples, ...real].sort((a, b) => parseInt(a.time) - parseInt(b.time));
   };
 
-  // Ring + counter
+  // Ring: all money from delivered orders; the arc is this month's delivered money against the goal
+  const live = () => saved.filter(o => !o.deleted);
+  const paid = l => l.filter(o => o.status === 'livrée').reduce((t, o) => t + (+o.total || 0), 0);
   const C = 2 * Math.PI * 112, arc = $('arc');
   arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C;
-
-  setTimeout(() => {
-    arc.style.strokeDashoffset = C * (1 - GOAL_PCT / 100);
-    countTo($('tot'), TOTAL, '', 1600);
-    countTo($('pct'), GOAL_PCT, '', 1600);
-  }, 250);
+  let goal = store.get('donuts.goal');
+  const renderRing = () => {
+    const total = paid(live()), month = paid(live().filter(o => o.day.startsWith(iso(new Date()).slice(0, 7))));
+    const pct = goal ? Math.round(month / goal * 100) : 0;
+    arc.style.strokeDashoffset = C * (1 - Math.min(pct, 100) / 100);
+    countTo($('tot'), total, '', 1200); countTo($('tot2'), total, '', 1200);
+    $('goalTx').textContent = goal ? pct + ' %' : 'Objectif ?';
+    $('ring').setAttribute('aria-label', `Argent total ${fmt(total)} DA, ` + (goal ? `objectif du mois atteint à ${pct} %. Toucher pour changer l'objectif` : `toucher pour fixer l'objectif du mois`));
+  };
+  setTimeout(renderRing, 250);
 
   // Week panel: tap a day to see its numbers, swipe or arrows to change week
   const TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
@@ -391,18 +405,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const diffDays = (a, b) => Math.round((a - b) / 864e5);
   const monday = d => addDays(d, -((d.getDay() + 6) % 7));
   const cap = t => t[0].toUpperCase() + t.slice(1);
-  const rnd = n => { const x = Math.sin(n) * 10000; return x - Math.floor(x); };
-  // Sample day data until real data exists: past days are made up; future days only count booked orders, never money
+  // A day's real numbers; future days only count booked orders and donuts, never money
   const dayData = d => {
-    const off = diffDays(d, TODAY);
-    if (off === 0) return {money: 4350, orders: 9, donuts: 64};
-    if (off > 0) {
-      const l = ordersOn(off);
-      return {money: 0, orders: l.length, donuts: l.reduce((t, x) => t + parseInt(x.what), 0), fut: true};
-    }
-    const seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
-    const orders = 4 + Math.floor(rnd(seed) * 10), donuts = orders * (5 + Math.floor(rnd(seed + 1) * 4));
-    return {money: Math.round(donuts * (110 + rnd(seed + 2) * 30) / 50) * 50, orders, donuts};
+    const l = live().filter(o => o.day === iso(d)), donuts = l.reduce((t, o) => t + (+o.count || 0), 0);
+    return d > TODAY ? {money: 0, orders: l.length, donuts, fut: true} : {money: paid(l), orders: l.length, donuts};
   };
   // A week belongs to the month of its Thursday, so Mon 30 Nov - Sun 6 Dec is "Décembre · semaine 1"
   const weekTitle = mon => { const th = addDays(mon, 3); return cap(th.toLocaleDateString('fr-FR', {month: 'long'})) + ' · semaine ' + Math.ceil(th.getDate() / 7); };
@@ -427,23 +433,26 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const renderWeek = dir => {
     const mon = addDays(monday(TODAY), wOff * 7);
     days = [...Array(7)].map((_, i) => addDays(mon, i));
-    const data = days.map(dayData), max = Math.max(1, ...data.map(x => x.money));
-    const done = data.filter(x => !x.fut).reduce((t, x) => t + x.money, 0);
     $('wTitle').textContent = weekTitle(mon);
-    $('wTot').textContent = done ? fmt(done) + ' DA' : '';
     $('wk').innerHTML = days.map((d, i) => {
       const off = diffDays(d, TODAY);
       return `<button class="dy${off === 0 ? ' today' : ''}${off > 0 ? ' fut' : ''}" data-i="${i}" aria-label="${d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'})}"><span class="bar"><i></i></span><span>${d.toLocaleDateString('fr-FR', {weekday: 'narrow'})}<b>${d.getDate()}</b></span></button>`;
     }).join('');
     if (wOff === 0) selIdx = (TODAY.getDay() + 6) % 7;
-    showDay();
     const wk = $('wk');
     if (dir && !still) {
       wk.style.transition = 'none'; wk.style.transform = `translateX(${dir * 48}px)`; wk.style.opacity = 0;
       wk.offsetWidth;
       wk.style.transition = ''; wk.style.transform = ''; wk.style.opacity = '';
     }
-    setTimeout(() => [...wk.children].forEach((b, i) => b.querySelector('i').style.height = Math.max(6, data[i].money / max * 100) + '%'), 60);
+    setTimeout(fillWeek, 60);
+  };
+  const fillWeek = () => {
+    const data = days.map(dayData), max = Math.max(1, ...data.map(x => x.money));
+    const done = data.filter(x => !x.fut).reduce((t, x) => t + x.money, 0);
+    $('wTot').textContent = done ? fmt(done) + ' DA' : '';
+    [...$('wk').children].forEach((b, i) => b.querySelector('i').style.height = Math.max(6, data[i].money / max * 100) + '%');
+    showDay();
   };
   const go = step => { wOff += step; renderWeek(step); };
   $('prevW').addEventListener('click', () => go(-1));
@@ -462,21 +471,44 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   });
   renderWeek(0);
 
-  // Notifications: at most 3 on the home screen, most urgent first
-  const NOTIFS = [
-    ['order', 'Amina · 10 mix', 'À livrer à 16h', '45 min'],
-    ['stock', 'Chocolat bas', 'Reste pour ~18 donuts', 'Stock'],
-    ['order', 'Sara · 12 simples', 'À préparer pour 18h', '2 h']
-  ];
+  // Notifications: next orders still to deliver (today, then tomorrow), at most 3; late ones in red
   const NI = {
     order: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    stock: '<svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
-    info: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>'
+    late: '<svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'
   };
-  $('ncount').textContent = NOTIFS.length;
-  $('notifs').innerHTML = NOTIFS.slice(0, 3).map(([k, t, sub, when], i) =>
-    `<button class="card nt ${k} up" style="animation-delay:${0.2 + i * 0.06}s" data-k="${k}"><span class="ni">${NI[k]}</span><span class="tx"><b>${t}</b><small>${sub}</small></span><span class="when">${when}</span></button>`).join('');
-  $('notifs').addEventListener('click', e => { if (e.target.closest('.nt.order')) toPage(1); });
+  let nShown = [], nFirst = true;
+  const renderNotifs = () => {
+    const now = new Date(), today = iso(now), tomorrow = iso(addDays(TODAY, 1));
+    const todo = live().filter(o => o.status !== 'livrée' && (o.day === today || o.day === tomorrow))
+      .sort((a, b) => a.day.localeCompare(b.day) || parseInt(a.time) - parseInt(b.time));
+    nShown = todo.slice(0, 3);
+    $('ncount').textContent = todo.length; $('ncount').style.visibility = todo.length ? '' : 'hidden';
+    $('notifs').innerHTML = nShown.length ? nShown.map((o, i) => {
+      const mins = Math.round((new Date(o.day + 'T00:00').setHours(parseInt(o.time) || 0) - now) / 6e4);
+      const late = mins < 0 && o.day === today;
+      const when = o.day !== today ? 'Demain' : late ? 'En retard' : mins < 60 ? mins + ' min' : Math.round(mins / 60) + ' h';
+      return `<button class="card nt ${late ? 'late' : 'order'}${nFirst ? ' up' : ''}" style="animation-delay:${0.2 + i * 0.06}s" data-i="${i}"><span class="ni">${NI[late ? 'late' : 'order']}</span><span class="tx"><b>${esc(o.name)} · ${+o.count || 0} donuts</b><small>À livrer à ${esc(o.time)}${o.address ? ' · ' + esc(o.address) : ''}</small></span><span class="when">${when}</span></button>`;
+    }).join('') : `<div class="calm${nFirst ? ' up' : ''}">Rien à livrer pour l'instant</div>`;
+    nFirst = false;
+  };
+  renderNotifs();
+  setInterval(renderNotifs, 60000);
+  $('notifs').addEventListener('click', e => {
+    const b = e.target.closest('.nt'); if (!b) return;
+    const o = nShown[+b.dataset.i];
+    sel = diffDays(new Date(o.day + 'T00:00'), TODAY); openKey = o.id; animSel = sel; // open that order on the orders page
+    renderChips(); renderList(); toPage(1);
+  });
+  const renderHome = () => { renderRing(); fillWeek(); renderNotifs(); };
+
+  // Goal: tap the ring
+  $('ring').addEventListener('click', () => { $('fGoal').value = goal || ''; openLayer($('mGoal')); setTimeout(() => $('fGoal').focus(), 350); });
+  $('mGoal').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = Math.round(+$('fGoal').value);
+    if (!(v > 0)) { $('fGoal').classList.add('bad'); return; }
+    $('fGoal').classList.remove('bad'); goal = v; store.set('donuts.goal', v); renderRing(); back();
+  });
 
   // Orders page: day chips + list
   const label = off => {
@@ -677,7 +709,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     else saved.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(), ...fields, status: 'à faire'});
     store.set('donuts.orders', saved);
     if (editing) openKey = editing.id;
-    sel = Math.max(0, Math.min(6, when.off)); renderChips(); renderList(); renderWeek();
+    sel = Math.max(0, Math.min(6, when.off)); renderChips(); renderList(); renderHome();
     back(); toast(editing ? 'Commande modifiée ✓' : 'Commande ajoutée ✓'); editing = null; sync();
   });
 
@@ -723,7 +755,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       saved = [...r.orders.map(o => mine.get(o.id)?.dirty ? mine.get(o.id) : {...o, synced: true}),
                ...saved.filter(o => !ids.has(o.id))];
       store.set('donuts.orders', saved);
-      renderChips(); renderList(); showDay();
+      renderChips(); renderList(); renderHome();
       cloudState(pendingTxt() ? '' : 'good', pendingTxt() || 'Sauvegardé');
     } catch (e) {
       if (e instanceof TypeError) cloudState('', 'Hors ligne' + (pendingTxt() ? ' · ' + pendingTxt() : '')); // no network
@@ -792,7 +824,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       const done = x.st !== 'done';
       if (x.o) { x.o.status = done ? 'livrée' : 'à faire'; x.o.dirty = true; store.set('donuts.orders', saved); sync(); }
       else x.r[3] = done ? 'done' : 'later'; // sample order: on screen only
-      renderList(); renderChips();
+      renderList(); renderChips(); renderHome();
       if (done) cardOf(shown.find(y => keyOf(y) === keyOf(x)))?.querySelector('.liv').classList.add('pop');
     }
     if (a === 'edit') openEdit(x.o);
@@ -844,7 +876,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const card = cardOf(x);
     if (card) { card.style.transform = 'translateX(-110%)'; card.style.opacity = 0; }
     back();
-    setTimeout(() => { renderList(); renderChips(); renderWeek(); }, card && !still ? 250 : 0);
+    setTimeout(() => { renderList(); renderChips(); renderHome(); }, card && !still ? 250 : 0);
     toast('Commande supprimée'); if (x.o) sync();
   });
 
@@ -858,7 +890,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     store.set('donuts.cloud', cloud);
     history.replaceState(null, '', location.pathname);
     toast('Connecté à Google Sheets ✓');
-    renderChips(); renderList(); renderWeek(); sync();
+    renderChips(); renderList(); renderHome(); sync();
   };
   addEventListener('hashchange', connect);
   connect();
