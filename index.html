@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Donuts Maman</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Donuts">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, warm, one big number, almost no words
+   IDEA: a glazed donut seen from above: the goal ring is the glaze
+   PICTURE: the ring itself, drawing in on load around the business total
+   COLOUR and TYPE: AMOLED black, donut orange accent, alarm red for stock; Outfit
+   LAYOUT: ring top, three pill buttons, floating bottom bar with centre plus */
+:root{color-scheme:dark;--bg:#000;--card:#111;--line:#1d1d1d;--ink:#f4f4f4;--mute:#8d8d8d;--or:#ff8a3d;--or-ink:#1a0a00;--red:#ff6a5c;--red-bg:#240c0a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
+body{min-height:100dvh;overflow-x:clip}
+.app{max-width:440px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 112px)}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{display:flex;justify-content:space-between;align-items:center}
+.hi{font-size:22px;font-weight:600;margin:0}
+.date{color:var(--mute);font-size:14px}.date::first-letter{text-transform:uppercase}
+.ring{position:relative;width:min(78vw,290px);aspect-ratio:1;margin:28px auto 8px}
+.ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring>svg circle{fill:none;stroke-width:20}
+.trk{stroke:#151515}
+.arc{stroke:var(--or);stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.22,1,.36,1)}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.lbl{color:var(--mute);font-size:14px}
+.tot{font-size:clamp(34px,11vw,46px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cur{font-size:16px;color:var(--mute);font-weight:500}
+.goal{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#1a0f06;color:var(--or);font-size:14px;font-weight:500;padding:5px 12px;border-radius:99px}
+.btns{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.row{all:unset;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:22px;padding:16px 18px;min-height:64px;cursor:pointer;transition:transform .15s,background .2s}
+.row:active{transform:scale(.97);background:#181818}
+.row:focus-visible,.nav button:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+.ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#1a0f06;color:var(--or)}
+.row span{flex:1;font-size:17px;font-weight:500}
+.row b{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.row .chev{color:#444;width:20px;height:20px}
+.row.warn{background:var(--red-bg)}
+.row.warn .ic{background:#3a1410;color:var(--red)}
+.row.warn b{color:var(--red)}
+.nav{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(calc(100% - 28px),412px);height:72px;background:#0d0d0d;border:1px solid var(--line);border-radius:28px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 6px}
+.nav button{all:unset;cursor:pointer;height:56px;display:grid;place-items:center;color:#5d5d5d;position:relative;transition:color .25s,transform .15s;border-radius:18px}
+.nav button:active{transform:scale(.9)}
+.nav button.on{color:var(--or)}
+.nav button.on::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:var(--or)}
+.nav .plus{width:60px;height:60px;justify-self:center;margin-top:-30px;border-radius:50%;background:var(--or);color:var(--or-ink);box-shadow:0 0 0 6px #000;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.nav .plus svg{width:30px;height:30px;stroke-width:2.5}
+.nav .plus.spin{transform:rotate(90deg) scale(1.06)}
+.up{opacity:0;transform:translateY(14px);animation:up .6s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.up{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="up">
+    <div><p class="hi">Bonjour</p><div class="date" id="date"></div></div>
+  </header>
+
+  <div class="ring up" style="animation-delay:.08s" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
+    <svg viewBox="0 0 260 260" aria-hidden="true">
+      <circle class="trk" cx="130" cy="130" r="112"/>
+      <circle class="arc" id="arc" cx="130" cy="130" r="112"/>
+    </svg>
+    <div class="mid">
+      <div class="lbl">Total</div>
+      <div class="tot"><span id="tot">0</span> <span class="cur">DA</span></div>
+      <div class="goal"><svg class="i" style="width:16px;height:16px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span id="pct">0</span> %</div>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button class="row up" style="animation-delay:.18s">
+      <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div>
+      <span>Commandes</span><b>9</b>
+      <svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <button class="row up" style="animation-delay:.24s">
+      <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></div>
+      <span>À livrer</span><b>3</b>
+      <svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <button class="row warn up" style="animation-delay:.3s">
+      <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+      <span>Stock bas</span><b>1</b>
+      <svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+  </div>
+</div>
+
+<nav class="nav up" style="animation-delay:.36s" aria-label="Navigation">
+  <button class="on" aria-label="Accueil"><svg class="i" viewBox="0 0 24 24"><path d="M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg></button>
+  <button aria-label="Panier : ingrédients"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18l-1.7 8.5a2 2 0 0 1-2 1.5H6.7a2 2 0 0 1-2-1.5zM7 10l3-6M17 10l-3-6"/></svg></button>
+  <button class="plus" aria-label="Nouvelle commande"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button aria-label="Portefeuille : entrées et sorties"><svg class="i" viewBox="0 0 24 24"><path d="M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6"/><path d="M20 12v4h-4a2 2 0 0 1 0-4z"/></svg></button>
+  <button aria-label="Objectifs"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></button>
+</nav>
+
+<script>
+{
+  // Sample values until real data exists
+  const TOTAL = 48750, GOAL_PCT = 64;
+  const C = 2 * Math.PI * 112;
+  const arc = document.getElementById('arc');
+  arc.style.strokeDasharray = C;
+  arc.style.strokeDashoffset = C;
+
+  document.getElementById('date').textContent =
+    new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = n => Math.round(n).toLocaleString('fr-FR');
+  const tot = document.getElementById('tot'), pct = document.getElementById('pct');
+
+  const start = () => {
+    arc.style.strokeDashoffset = C * (1 - GOAL_PCT / 100);
+    if (still) { tot.textContent = fmt(TOTAL); pct.textContent = GOAL_PCT; return; }
+    const t0 = performance.now(), dur = 1600;
+    const step = t => {
+      const p = Math.min((t - t0) / dur, 1), e = 1 - (1 - p) ** 3;
+      tot.textContent = fmt(TOTAL * e);
+      pct.textContent = Math.round(GOAL_PCT * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  setTimeout(start, 250);
+
+  // Visual feedback only: no screens yet
+  const navBtns = document.querySelectorAll('.nav button:not(.plus)');
+  navBtns.forEach(b => b.addEventListener('click', () => {
+    navBtns.forEach(x => x.classList.toggle('on', x === b));
+  }));
+  const plus = document.querySelector('.plus');
+  plus.addEventListener('click', () => {
+    plus.classList.add('spin');
+    setTimeout(() => plus.classList.remove('spin'), 400);
+  });
+
+  // Offline support and auto-updates when installed (fails quietly inside Claude's preview)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
