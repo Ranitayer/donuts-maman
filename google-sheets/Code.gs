@@ -46,6 +46,24 @@ function doPost(e) {
     return out_({ok: true});
   }
 
+  // Change the status of existing orders, e.g. {id, status: 'livrée'}
+  if (body.action === 'status') {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const last = sh.getLastRow();
+      const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
+      const col = KEYS.indexOf('status') + 1;
+      (body.orders || []).forEach(o => {
+        const i = ids.indexOf(String(o.id));
+        if (i > -1) sh.getRange(i + 2, col).setValue(cell_(o.status));
+      });
+    } finally {
+      lock.releaseLock();
+    }
+    return out_({ok: true});
+  }
+
   if (body.action === 'list') {
     const rows = sh.getDataRange().getDisplayValues().slice(1);
     const num = ['count', 'subtotal', 'discount', 'delivery', 'total'];

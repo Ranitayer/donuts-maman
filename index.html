@@ -195,6 +195,26 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .pills button{height:44px;padding:0 16px;border-radius:99px;background:#1c1c1c;font-size:15px;font-weight:500;display:grid;place-items:center;transition:background .2s,color .2s}
 .pills button.on{background:var(--or);color:var(--or-ink)}
 .ok{height:54px;border-radius:18px;background:var(--or);color:var(--or-ink);display:grid;place-items:center;font-size:17px;font-weight:600}
+.ord{width:100%;box-sizing:border-box;text-align:start}
+.ord.done .who b{color:#9a9a9a}
+.oh b{display:block;font-size:24px;font-weight:600;line-height:1.2}
+.oh small{color:var(--mute);font-size:15px}
+#mOrder .rc{margin:0 0 6px}
+.oc{display:flex;align-items:center;gap:10px;background:#e6dccb;border-radius:14px;padding:10px 10px 10px 14px;margin-top:12px}
+.oc div{flex:1}
+.oc b{display:block;font-size:17px;font-weight:600}
+.oc small{color:#6b5641;font-size:14px}
+.cpy{width:46px;height:46px;border-radius:14px;background:#2a1a0e;color:#f4efe6;display:grid;place-items:center;flex:none;transition:background .2s,transform .15s}
+.cpy:active{transform:scale(.9)}
+.cpy.copied{background:#2f7a45}
+.oa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.act{height:56px;border-radius:18px;background:#1c1c1c;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;text-decoration:none;transition:background .25s,color .25s,transform .15s}
+.act:active{transform:scale(.96)}
+.act .i{width:22px;height:22px}
+.act.liv{background:var(--or);color:var(--or-ink)}
+.act.liv.done{background:#0f2a18;color:#6fe39a}
+.act.liv.done .i{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.35)}}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 16px);z-index:9;background:#0f2a18;color:#6fe39a;padding:12px 18px;border-radius:16px;font-weight:500;transform:translate(-50%,-140%);transition:transform .4s cubic-bezier(.22,1,.36,1);white-space:nowrap}
 .toast.show{transform:translate(-50%,0)}
 @media (max-height:700px){.nt{padding:7px 12px}.nt .ni{width:34px;height:34px}.nh{display:none}.hint span{display:none}}
@@ -279,6 +299,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <label>Autre montant (DA)<input id="fDisc" type="number" inputmode="numeric" min="0" placeholder="150"></label>
   <button class="ok" type="submit">OK</button>
 </form>
+<div class="mini" id="mOrder" role="dialog" aria-label="Commande"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <nav class="nav" aria-label="Navigation">
@@ -335,8 +356,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // Sample orders only show until the Sheet is connected
   const ordersOn = off => {
     const day = iso(dayAt(off));
-    const real = saved.filter(o => o.day === day).map(o => [o.time, o.name, `${o.count} donuts · ${fmt(o.total)} DA`, 'later']);
-    return [...(cloud ? [] : ORDERS[off] || []), ...real].sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+    const real = saved.filter(o => o.day === day).map(o => ({time: o.time, name: o.name, what: `${o.count} donuts · ${fmt(o.total)} DA`, st: o.status === 'livrée' ? 'done' : 'later', o}));
+    const samples = cloud ? [] : (ORDERS[off] || []).map(r => ({time: r[0], name: r[1], what: r[2], st: r[3] || 'later', r}));
+    return [...samples, ...real].sort((a, b) => parseInt(a.time) - parseInt(b.time));
   };
 
   // Ring + counter
@@ -362,7 +384,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     if (off === 0) return {money: 4350, orders: 9, donuts: 64};
     if (off > 0) {
       const l = ordersOn(off);
-      return {money: 0, orders: l.length, donuts: l.reduce((t, o) => t + parseInt(o[2]), 0), fut: true};
+      return {money: 0, orders: l.length, donuts: l.reduce((t, x) => t + parseInt(x.what), 0), fut: true};
     }
     const seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
     const orders = 4 + Math.floor(rnd(seed) * 10), donuts = orders * (5 + Math.floor(rnd(seed + 1) * 4));
@@ -454,14 +476,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     $('chips').innerHTML = [0,1,2,3,4,5,6].map(off =>
       `<button class="chip${off === sel ? ' on' : ''}" role="tab" aria-selected="${off === sel}" data-off="${off}">${label(off)}<i>${ordersOn(off).length}</i></button>`).join('');
   };
+  let shown = [];
   const renderList = () => {
-    const list = ordersOn(sel);
-    $('list').innerHTML = list.length ? list.map(([t, name, what, st = 'later'], i) => {
+    const list = shown = ordersOn(sel);
+    $('list').innerHTML = list.length ? list.map(({time: t, name, what, st}, i) => {
       const [bg, fg] = AV[name.charCodeAt(0) % AV.length];
-      return `<div class="card ord up${st === 'next' ? ' next' : ''}" style="animation-delay:${i * 0.06}s">
-        <span class="t">${t}</span>
+      return `<button class="card ord up${st === 'next' ? ' next' : ''}${st === 'done' ? ' done' : ''}" style="animation-delay:${i * 0.06}s" data-i="${i}">
+        <span class="t">${esc(t)}</span>
         <span class="av" style="background:${bg};color:${fg}">${esc(name.slice(0, 2).toUpperCase())}</span>
-        <span class="who"><b>${esc(name)}</b><small>${esc(what)}</small></span>${ICON[st]}</div>`;
+        <span class="who"><b>${esc(name)}</b><small>${esc(what)}</small></span>${ICON[st]}</button>`;
     }).join('') : `<div class="empty up"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg>Aucune commande</div>`;
   };
   $('chips').addEventListener('click', e => {
@@ -629,38 +652,99 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // ---------- Google Sheets sync ----------
   // Dot (class good/err/busy): green = saved, grey = offline / not connected / sending, red = error
   const cloudState = (cls, txt) => { const b = $('cloudSt'); b.className = 'cst ' + cls; b.title = txt; b.setAttribute('aria-label', txt); };
-  const pendingTxt = () => { const n = saved.filter(o => !o.synced).length; return n ? `${n} en attente` : null; };
+  const pendingTxt = () => { const n = saved.filter(o => !o.synced || o.dirty).length; return n ? `${n} en attente` : null; };
   const call = body => fetch(cloud.url, {method: 'POST', body: JSON.stringify({token: cloud.token, ...body})}).then(r => r.json());
-  let syncing = false;
+  let syncing = false, again = false;
   const sync = async () => {
     if (!cloud) return cloudState('', pendingTxt() ? 'Non connecté · ' + pendingTxt() : 'Non connecté');
-    if (syncing) return; syncing = true;
+    if (syncing) { again = true; return; } syncing = true;
     cloudState('busy', 'Synchronisation…');
     try {
       const pending = saved.filter(o => !o.synced);
       if (pending.length) {
         const r = await call({action: 'add', orders: pending});
         if (!r.ok) throw new Error(r.error);
-        pending.forEach(o => o.synced = true);
+        pending.forEach(o => { o.synced = true; o.dirty = false; });
+        store.set('donuts.orders', saved);
+      }
+      const changed = saved.filter(o => o.synced && o.dirty).map(o => ({id: o.id, status: o.status}));
+      if (changed.length) {
+        const r = await call({action: 'status', orders: changed});
+        if (!r.ok) throw new Error(r.error);
+        changed.forEach(c => { const o = saved.find(x => x.id === c.id); if (o && o.status === c.status) o.dirty = false; });
         store.set('donuts.orders', saved);
       }
       const r = await call({action: 'list'});
       if (!Array.isArray(r.orders)) throw new Error(r.error);
       // The Sheet is the truth; keep any order it doesn't have yet
       const ids = new Set(r.orders.map(o => o.id));
-      saved = [...r.orders.map(o => ({...o, synced: true})), ...saved.filter(o => !ids.has(o.id))];
+      const mine = new Map(saved.map(o => [o.id, o]));
+      saved = [...r.orders.map(o => mine.get(o.id)?.dirty ? {...o, status: mine.get(o.id).status, synced: true, dirty: true} : {...o, synced: true}),
+               ...saved.filter(o => !ids.has(o.id))];
       store.set('donuts.orders', saved);
       renderChips(); renderList(); showDay();
       cloudState(pendingTxt() ? '' : 'good', pendingTxt() || 'Sauvegardé');
     } catch (e) {
       if (e instanceof TypeError) cloudState('', 'Hors ligne' + (pendingTxt() ? ' · ' + pendingTxt() : '')); // no network
       else cloudState('err', e.message === 'auth' ? 'Code refusé' : 'Erreur de synchronisation');
-    } finally { syncing = false; }
+    } finally { syncing = false; if (again) { again = false; sync(); } }
   };
   $('cloudSt').addEventListener('click', sync);
   addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
-  setInterval(() => { if (saved.some(o => !o.synced)) sync(); }, 60000);
+  setInterval(() => { if (saved.some(o => !o.synced || o.dirty)) sync(); }, 60000);
+
+  // ---------- Order panel: ticket, copy phone + address, call, delivered ----------
+  const PHONE = '<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+  const CHECK = '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>';
+  const COPY = '<svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+  let cur = null;
+  const livBtn = done => `${CHECK}${done ? 'Livrée' : 'Livrer'}`;
+  const openOrder = x => {
+    cur = x;
+    const o = x.o || {}, done = x.st === 'done';
+    const items = (o.items || '').split(',').map(t => t.trim()).filter(Boolean).map(t => {
+      const n = parseInt(t), name = t.replace(/^\d+\s*/, ''), m = MENU.find(([k]) => k === name);
+      return `<div class="ln"><span>${n} × ${esc(name)}</span><span>${m ? fmt(n * m[1]) : ''}</span></div>`;
+    }).join('');
+    const contact = [o.phone, o.address].filter(Boolean);
+    $('mOrder').innerHTML = `
+      <div class="oh"><b>${esc(x.name)}</b><small>${esc(label(sel))} · ${esc(x.time)} · ${esc(x.o ? o.count + ' donuts' : x.what)}</small></div>
+      <div class="rc">${x.o ? `${items}<hr>
+        ${o.discount ? `<div class="ln sm"><span>Remise</span><span>−${fmt(o.discount)}</span></div>` : ''}
+        <div class="ln sm"><span>Livraison</span><span class="${o.delivery ? '' : 'gr'}">${o.delivery ? fmt(o.delivery) : 'Gratuite'}</span></div>
+        <div class="ln tt"><span>Total</span><span>${fmt(o.total)} DA</span></div>` : `<div class="ln"><span>${esc(x.what)}</span></div>`}
+        ${contact.length ? `<div class="oc"><div>${o.phone ? `<b>${esc(o.phone)}</b>` : ''}${o.address ? `<small>${esc(o.address)}</small>` : ''}</div><button class="cpy" id="oCopy" aria-label="Copier téléphone et adresse">${COPY}</button></div>` : ''}
+      </div>
+      <div class="oa">
+        ${o.phone ? `<a class="act" href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}">${PHONE}Appeler</a>` : '<span></span>'}
+        <button class="act liv${done ? ' done' : ''}" id="oLiv">${livBtn(done)}</button>
+      </div>`;
+    openLayer($('mOrder'));
+  };
+  $('list').addEventListener('click', e => { const b = e.target.closest('.ord'); if (b) openOrder(shown[+b.dataset.i]); });
+
+  const copyText = async t => {
+    try { await navigator.clipboard.writeText(t); return true; } catch {}
+    const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = 0;
+    document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok;
+  };
+  $('mOrder').addEventListener('click', async e => {
+    if (e.target.closest('#oCopy')) {
+      const o = cur.o, ok = await copyText([o.phone, o.address].filter(Boolean).join(' – '));
+      const b = $('oCopy'); b.classList.toggle('copied', ok); b.innerHTML = ok ? CHECK : COPY;
+      toast(ok ? 'Téléphone et adresse copiés ✓' : 'Copie impossible');
+      setTimeout(() => { if ($('oCopy')) { $('oCopy').classList.remove('copied'); $('oCopy').innerHTML = COPY; } }, 1800);
+    }
+    if (e.target.closest('#oLiv')) {
+      const done = cur.st !== 'done';
+      cur.st = done ? 'done' : 'later';
+      if (cur.o) { cur.o.status = done ? 'livrée' : 'à faire'; cur.o.dirty = true; store.set('donuts.orders', saved); sync(); }
+      else cur.r[3] = cur.st; // sample order: on screen only
+      const b = $('oLiv'); b.classList.toggle('done', done); b.innerHTML = livBtn(done);
+      renderList();
+    }
+  });
 
   // One-time setup link: …/donuts-maman/#connect=<script id>.<code>
   const connect = () => {
