@@ -253,6 +253,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #kCar{margin-top:2px}
 #kRc{margin-top:10px}
 .rc .kt{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7458;text-align:center;margin-bottom:6px}
+.ka{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ka button{height:46px;border-radius:14px;background:#e6dccb;color:#7a3a10;font-size:15px;font-weight:600;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ka button:active{background:#d8ccb7}
 .rc .em button{color:#d4600f;font-weight:600;text-decoration:underline}
 .dn small.gn{color:var(--green)}
 .buy{display:flex;flex-direction:column;gap:12px;padding:14px;background:var(--card);border-radius:22px}
@@ -792,6 +795,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   let stale = false; // a new version arrived while something was open: reload once it closes
   const openLayer = el => {
     if (el.classList.contains('sheet')) { $('bd').before(el); el.offsetWidth; } // the screen opened last sits on top (and still slides in)
+    if (el.classList.contains('mini')) { $('toast').before(el); el.offsetWidth; } // same for boxes: the confirm opens above the form that asked
     layers.push(el); el.classList.add('open'); history.pushState({layer: layers.length}, ''); if (el.classList.contains('mini')) $('bd').classList.add('open'); };
   const closeTop = () => {
     const el = layers.pop(); if (!el) return;
@@ -1226,7 +1230,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
         ? r.l.map(e => `<div class="ln sm"><span>${esc(e.item)}</span><span>${da(per1(e))}</span></div>`).join('') +
           `<hr><div class="ln"><span>Coût</span><span>${da(r.cost)}</span></div><div class="ln"><span>Prix de vente</span><span>${price} DA</span></div><hr>` +
           `<div class="ln tt"><span>Gain par donut</span><span>${da(price - r.cost)}</span></div>`
-        : `<div class="em">Rien encore pour ce donut.</div>`) + `<div class="em"><button type="button" id="kGo">+ Ingrédient pour ${esc(kSel)}</button> · <button type="button" id="kEdit">Modifier</button></div>`;
+        : `<div class="em">Rien encore pour ce donut.</div>`) + `<div class="ka"><button type="button" id="kGo">+ Ingrédient</button><button type="button" id="kEdit">Modifier ${esc(kSel)}</button></div>`;
     }
     const list = kits();
     const chips = l => '<div class="kchips">' + l.map(e => { const k = key(e.item), on = kBuy.has(k);
