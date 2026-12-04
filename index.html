@@ -94,11 +94,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* page 2 */
 .top{display:flex;justify-content:space-between;align-items:center;flex:none}
 .top small{color:var(--mute);font-size:14px}
-.cst{display:flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:99px;font-size:13px;font-weight:500;background:#1a1a1a;color:#888;margin-top:4px;width:max-content}
-.cst .i{width:16px;height:16px}
-.cst.ok{background:#0f2a18;color:#6fe39a}
-.cst.wait{background:var(--or-bg);color:var(--or)}
-.top b{display:block;font-size:30px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.cst{display:inline-grid;place-items:center;width:30px;height:30px;vertical-align:middle;margin-left:4px;border-radius:50%}
+.cst::after{content:"";width:11px;height:11px;border-radius:50%;background:#5d5d5d;transition:background .3s}
+.cst.good::after{background:var(--green);box-shadow:0 0 0 4px #4cd27a22}
+.cst.err::after{background:#ff4d40;box-shadow:0 0 0 4px #ff4d4022}
+.cst.busy::after{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.top b{display:flex;align-items:center;white-space:nowrap;font-size:30px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none;margin:0 -18px;padding:2px 18px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:9px 15px;border-radius:99px;background:var(--card);font-size:15px;font-weight:500;transition:background .25s,color .25s,transform .15s;white-space:nowrap}
@@ -232,7 +234,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   <section class="page" id="p2" aria-label="Commandes">
     <div class="top">
-      <div><small>Total</small><b>48 750 DA</b><button class="cst" id="cloudSt" aria-live="polite"><svg class="i" viewBox="0 0 24 24"><path d="M6.7 18A4.7 4.7 0 0 1 6 8.7a6 6 0 0 1 11.6 1.4A4 4 0 0 1 17.3 18z"/></svg><span id="cloudTx">Non connecté</span></button></div>
+      <div><small>Total</small><b>48 750 DA<button class="cst" id="cloudSt" aria-label="Non connecté" title="Non connecté"></button></b></div>
       <svg viewBox="0 0 60 60" width="56" height="56" aria-hidden="true" style="transform:rotate(-90deg)"><circle cx="30" cy="30" r="23" fill="none" stroke="#1a1a1a" stroke-width="8"/><circle cx="30" cy="30" r="23" fill="none" stroke="#ff8a3d" stroke-width="8" stroke-linecap="round" stroke-dasharray="92.5 144.5"/></svg>
     </div>
     <div class="chips" id="chips" role="tablist" aria-label="Jour"></div>
@@ -625,14 +627,15 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   });
 
   // ---------- Google Sheets sync ----------
-  const cloudState = (cls, txt) => { $('cloudSt').className = 'cst ' + cls; $('cloudTx').textContent = txt; };
+  // Dot (class good/err/busy): green = saved, grey = offline / not connected / sending, red = error
+  const cloudState = (cls, txt) => { const b = $('cloudSt'); b.className = 'cst ' + cls; b.title = txt; b.setAttribute('aria-label', txt); };
   const pendingTxt = () => { const n = saved.filter(o => !o.synced).length; return n ? `${n} en attente` : null; };
   const call = body => fetch(cloud.url, {method: 'POST', body: JSON.stringify({token: cloud.token, ...body})}).then(r => r.json());
   let syncing = false;
   const sync = async () => {
     if (!cloud) return cloudState('', pendingTxt() ? 'Non connecté · ' + pendingTxt() : 'Non connecté');
     if (syncing) return; syncing = true;
-    cloudState('wait', pendingTxt() || 'Synchro…');
+    cloudState('busy', 'Synchronisation…');
     try {
       const pending = saved.filter(o => !o.synced);
       if (pending.length) {
@@ -648,9 +651,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       saved = [...r.orders.map(o => ({...o, synced: true})), ...saved.filter(o => !ids.has(o.id))];
       store.set('donuts.orders', saved);
       renderChips(); renderList(); showDay();
-      cloudState(pendingTxt() ? 'wait' : 'ok', pendingTxt() || 'Sauvegardé');
+      cloudState(pendingTxt() ? '' : 'good', pendingTxt() || 'Sauvegardé');
     } catch (e) {
-      cloudState('wait', e.message === 'auth' ? 'Code refusé' : (pendingTxt() || 'Hors ligne'));
+      if (e instanceof TypeError) cloudState('', 'Hors ligne' + (pendingTxt() ? ' · ' + pendingTxt() : '')); // no network
+      else cloudState('err', e.message === 'auth' ? 'Code refusé' : 'Erreur de synchronisation');
     } finally { syncing = false; }
   };
   $('cloudSt').addEventListener('click', sync);
