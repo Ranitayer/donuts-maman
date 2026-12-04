@@ -254,7 +254,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #kRc{margin-top:10px}
 .rc .kt{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7458;text-align:center;margin-bottom:6px}
 .ka{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.ka button{height:46px;border-radius:14px;background:#e6dccb;color:#7a3a10;font-size:15px;font-weight:600;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ka button{display:grid;place-items:center;text-align:center;height:46px;border-radius:14px;background:#e6dccb;color:#7a3a10;font-size:15px;font-weight:600;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ka button:active{background:#d8ccb7}
 .rc .em button{color:#d4600f;font-weight:600;text-decoration:underline}
 .dn small.gn{color:var(--green)}
@@ -276,6 +276,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .mini{position:fixed;left:0;right:0;bottom:0;z-index:8;max-width:440px;margin:0 auto;background:#111;border-radius:28px 28px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);visibility:hidden;transition:transform .35s cubic-bezier(.22,1,.36,1),visibility 0s .35s;display:flex;flex-direction:column;gap:12px;max-height:85dvh;overflow-y:auto}
 .mini.open{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.22,1,.36,1)}
 .mini::before{content:"";width:40px;height:5px;border-radius:9px;background:#333;align-self:center}
+.mini>*{flex-shrink:0}
 .mini h3{margin:0;font-size:19px;font-weight:500}
 .mini label,.buy label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--mute)}
 .mini input,.buy input{all:unset;box-sizing:border-box;background:#1c1c1c;border-radius:14px;padding:0 14px;height:52px;font-size:17px;color:var(--ink);width:100%}
@@ -897,7 +898,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       count: t.count, items: MENU.filter(([n]) => cart[n]).map(([n]) => cart[n] + ' ' + n).join(', '),
       subtotal: t.sub, discount: t.off, delivery: t.deliv, total: t.total
     };
-    if (editing) Object.assign(editing, fields, {dirty: true});
+    if (editing) { const o = fresh(saved, editing); Object.assign(o, fields, {dirty: true}); if (!saved.includes(o)) saved.push(o); }
     else saved.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(), ...fields, status: 'à faire'});
     store.set('donuts.orders', saved);
     if (editing) openKey = editing.id;
@@ -912,6 +913,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const call = body => fetch(cloud.url, {method: 'POST', body: JSON.stringify({token: cloud.token, ...body})}).then(r => r.json());
   // One Sheet tab: send new, deleted, then edited rows, then take the Sheet's copy.
   // get() is read again after every await so anything added meanwhile is kept.
+  // Syncing swaps the lists for fresh objects: code holding a row across a wait looks it up again with fresh()
+  const fresh = (list, row) => list.find(o => o.id === row.id) || row;
   const syncList = async (sheet, get, put) => {
     const pending = get().filter(o => !o.synced && !o.deleted);
     if (pending.length) {
@@ -1018,7 +1021,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }
     if (a === 'liv') {
       const done = x.st !== 'done';
-      if (x.o) { x.o.status = done ? 'livrée' : 'à faire'; x.o.dirty = true; store.set('donuts.orders', saved); sync(); }
+      if (x.o) { const o = fresh(saved, x.o); o.status = done ? 'livrée' : 'à faire'; o.dirty = true; store.set('donuts.orders', saved); sync(); }
       else x.r[3] = done ? 'done' : 'later'; // sample order: on screen only
       renderList(); renderChips(); renderHome();
       if (done) cardOf(shown.find(y => keyOf(y) === keyOf(x)))?.querySelector('.liv').classList.add('pop');
@@ -1063,7 +1066,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   $('delGo').addEventListener('click', () => { const run = onDelete; onDelete = null; if (run) run(); });
   const askDelete = x => confirmDelete('Supprimer cette commande ?', `${x.name} · ${label(sel)} · ${x.time}`, () => {
     // Kept as a hidden "deleted" mark until the Sheet confirms, so it can't come back on the next sync
-    if (x.o) { x.o.deleted = true; x.o.dirty = true; store.set('donuts.orders', saved); }
+    if (x.o) { const o = fresh(saved, x.o); o.deleted = true; o.dirty = true; if (!saved.includes(o)) saved.push(o); store.set('donuts.orders', saved); }
     else ORDERS[sel] = ORDERS[sel].filter(r => r !== x.r);
     if (keyOf(x) === openKey) openKey = null;
     const card = cardOf(x);
@@ -1392,9 +1395,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     store.set('donuts.exp', expenses); store.set('donuts.orders', saved);
   };
   $('dDel').addEventListener('click', () => {
-    const d = dEdit; if (!d) return;
+    if (!dEdit) return; const d = fresh(menuRows, dEdit);
     confirmDelete(`Supprimer ${d.name} ?`, 'Il disparaît du menu. Les commandes passées restent.', () => {
-      d.deleted = true; d.dirty = true; store.set('donuts.menu', menuRows); setMenu();
+      d.deleted = true; d.dirty = true; if (!menuRows.includes(d)) menuRows.push(d); store.set('donuts.menu', menuRows); setMenu();
       for (const e of kits()) if (e.donuts !== 'Tous') setUse(key(e.item), d.name, false);
       store.set('donuts.exp', expenses);
       history.go(-2); renderKit(); toast(`${d.name} supprimé`); sync(); // closes the confirm and the donut form
@@ -1433,7 +1436,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     if (!(price > 0 && price < 1e5)) return bad('dPrice', 'Écrivez le prix');
     const old = dEdit?.name;
     if (dEdit) {
-      Object.assign(dEdit, {name, price, color: dCol, dirty: true});
+      const d = fresh(menuRows, dEdit); Object.assign(d, {name, price, color: dCol, dirty: true}); if (!menuRows.includes(d)) menuRows.push(d);
       if (old !== name) renameDonut(old, name);
     } else menuRows.push({id: newId(), created: new Date().toISOString(), name, price, color: dCol});
     store.set('donuts.menu', menuRows); setMenu();
