@@ -443,6 +443,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="er" id="bErr"></div>
     <button class="ok" type="submit" id="bOk">Enregistrer l'ingrédient</button>
     <button type="button" class="act" id="bCancel" hidden>Annuler</button>
+    <button type="button" class="act" id="bDel" style="color:var(--red)" hidden>Supprimer cet ingrédient</button>
   </form>
   </div>
 </section>
@@ -1205,7 +1206,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }
     return m;
   };
-  const kits = () => [...latest(() => true).values()].sort((a, b) => a.item.localeCompare(b.item));
+  const kits = () => { const refs = latest(e => e.category === REF); // deleting an ingredient removes its references only
+    return [...latest(() => true).values()].filter(e => refs.has(key(e.item))).sort((a, b) => a.item.localeCompare(b.item)); };
   const unitOf = k => latest(e => e.category === REF).get(k) || latest(() => true).get(k);
   const uses = (e, n) => e.donuts === 'Tous' || String(e.donuts).split(', ').includes(n);
   const per1 = e => e.amount / e.makes;
@@ -1253,7 +1255,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const renderBuy = () => {
     if (bItem && !kits().some(e => key(e.item) === bItem)) pickItem('');
     $('buyH').textContent = bItem ? "Modifier l'ingrédient" : 'Nouvel ingrédient';
-    $('bOk').textContent = bItem ? 'Enregistrer' : "Enregistrer l'ingrédient"; $('bCancel').hidden = !bItem;
+    $('bOk').textContent = bItem ? 'Enregistrer' : "Enregistrer l'ingrédient"; $('bCancel').hidden = $('bDel').hidden = !bItem;
     $('bFor').innerHTML = `<button type="button" data-f="*" class="${bAll ? 'on' : ''}" aria-pressed="${bAll}">Tous</button>` +
       MENU.map(([n]) => { const on = bAll || bFor.has(n); return `<button type="button" data-f="${esc(n)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(n)}</button>`; }).join('');
     showPer();
@@ -1273,6 +1275,14 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   $('buy').addEventListener('click', e => {
     const b = e.target.closest('button[type=button]'); if (!b) return;
     if (b.id === 'bCancel') return pickItem('');
+    if (b.id === 'bDel') {
+      const k = bItem, u = unitOf(k); if (!u) return;
+      return confirmDelete(`Supprimer ${u.item} ?`, 'Il disparaît des recettes. Les achats déjà faits restent dans les dépenses.', () => {
+        for (const x of expenses) if (!x.deleted && x.item && key(x.item) === k && x.category === REF) { x.deleted = true; x.dirty = true; }
+        store.set('donuts.exp', expenses); kBuy.delete(k); pickItem('');
+        back(); renderKit(); $('panScroll').scrollTo({top: 0, behavior: 'smooth'}); toast(`${u.item} supprimé`); sync();
+      });
+    }
     const f = b.dataset.f;
     if (f === '*') { bAll = !bAll; bFor = new Set(); }
     else if (bAll) { bAll = false; bFor = new Set(MENU.map(([n]) => n).filter(n => n !== f)); }
