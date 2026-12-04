@@ -22,24 +22,25 @@
    LAYOUT: ring top, three pill buttons, floating bottom bar with centre plus */
 :root{color-scheme:dark;--bg:#000;--card:#111;--line:#1d1d1d;--ink:#f4f4f4;--mute:#8d8d8d;--or:#ff8a3d;--or-ink:#1a0a00;--red:#ff6a5c;--red-bg:#240c0a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
-body{min-height:100dvh;overflow-x:clip}
-.app{max-width:440px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 112px)}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
+body{overflow-x:clip}
+.app{max-width:440px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 112px)}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header{display:flex;justify-content:space-between;align-items:center}
 .hi{font-size:22px;font-weight:600;margin:0}
 .date{color:var(--mute);font-size:14px}.date::first-letter{text-transform:uppercase}
-.ring{position:relative;width:min(78vw,290px);aspect-ratio:1;margin:28px auto 8px}
+.rb{flex:1;min-height:0;container-type:size;display:grid;place-items:center;padding:14px 0}
+.ring{position:relative;width:min(100cqw,100cqh,300px);aspect-ratio:1;container-type:inline-size}
 .ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .ring>svg circle{fill:none;stroke-width:20}
 .trk{stroke:#151515}
 .arc{stroke:var(--or);stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.22,1,.36,1)}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .lbl{color:var(--mute);font-size:14px}
-.tot{font-size:clamp(34px,11vw,46px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot{font-size:clamp(24px,15cqi,46px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cur{font-size:16px;color:var(--mute);font-weight:500}
 .goal{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#1a0f06;color:var(--or);font-size:14px;font-weight:500;padding:5px 12px;border-radius:99px}
-.btns{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.btns{display:flex;flex-direction:column;gap:10px;flex:none}
 .row{all:unset;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:22px;padding:16px 18px;min-height:64px;cursor:pointer;transition:transform .15s,background .2s}
 .row:active{transform:scale(.97);background:#181818}
 .row:focus-visible,.nav button:focus-visible{outline:2px solid var(--or);outline-offset:3px}
@@ -61,6 +62,7 @@ header{display:flex;justify-content:space-between;align-items:center}
 .up{opacity:0;transform:translateY(14px);animation:up .6s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes up{to{opacity:1;transform:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-height:700px){.row{min-height:54px;padding:10px 16px}.btns{gap:8px}.ic{width:36px;height:36px}.lbl{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.up{opacity:1;transform:none}}
 </style>
 </head>
@@ -70,7 +72,7 @@ header{display:flex;justify-content:space-between;align-items:center}
     <div><p class="hi">Bonjour</p><div class="date" id="date"></div></div>
   </header>
 
-  <div class="ring up" style="animation-delay:.08s" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
+  <div class="rb"><div class="ring up" style="animation-delay:.08s" role="img" aria-label="Argent total 48 750 DA, objectif du mois atteint à 64 %">
     <svg viewBox="0 0 260 260" aria-hidden="true">
       <circle class="trk" cx="130" cy="130" r="112"/>
       <circle class="arc" id="arc" cx="130" cy="130" r="112"/>
@@ -80,7 +82,7 @@ header{display:flex;justify-content:space-between;align-items:center}
       <div class="tot"><span id="tot">0</span> <span class="cur">DA</span></div>
       <div class="goal"><svg class="i" style="width:16px;height:16px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span id="pct">0</span> %</div>
     </div>
-  </div>
+  </div></div>
 
   <div class="btns">
     <button class="row up" style="animation-delay:.18s">
