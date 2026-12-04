@@ -28,7 +28,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:3px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pages{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:none;scrollbar-width:none}
 .pages::-webkit-scrollbar{display:none}
-.page{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 104px)}
+.page{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 128px)}
 .card{background:var(--card);border-radius:22px}
 /* page 1 */
 .hero{flex:1;min-height:0;container-type:size;display:flex;align-items:center;gap:14px}
@@ -87,6 +87,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .nt.order .ni{background:var(--or-bg);color:var(--or)}.nt.order .when{color:var(--or)}
 .nt.stock{background:var(--red-bg)}.nt.stock .ni{background:#3a1410;color:var(--red)}.nt.stock .when{color:var(--red)}
 .nt.info .ni{background:#272107;color:#f5d042}.nt.info .when{color:#f5d042}
+.hint>*{transition:opacity .15s}
 .hint{display:flex;flex-direction:column;align-items:center;color:var(--mute);font-size:13px;flex:none;margin-bottom:-6px}
 .hint .i{width:20px;height:20px;animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(4px)}}
@@ -347,6 +348,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const toPage = n => $('pages').scrollTo({top: n * $('pages').clientHeight, behavior: still ? 'auto' : 'smooth'});
   $('hint').addEventListener('click', () => toPage(1));
   $('navHome').addEventListener('click', () => toPage(0));
+  // Fade the "Commandes" arrow out as soon as the page starts moving, so it never slides under the plus
+  $('pages').addEventListener('scroll', () => { const o = Math.max(0, 1 - $('pages').scrollTop / 80); for (const c of $('hint').children) c.style.opacity = o; }, {passive: true});
 
   // Visual feedback only for the other tabs and the plus
   const navBtns = document.querySelectorAll('.nav button:not(.plus)');
