@@ -153,7 +153,28 @@ header{display:flex;justify-content:space-between;align-items:center}
   });
 
   // Offline support and auto-updates when installed (fails quietly inside Claude's preview)
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    const hadWorker = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // A new worker took over: reload once so its newest files show (not on the very first install)
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker) location.reload(); });
+  }
+
+  // Reload by itself when a new version is pushed: compare the page's ETag every 30 s and on reopen
+  let tag;
+  const check = async () => {
+    try {
+      const r = await fetch(location.pathname, {method: 'HEAD', cache: 'no-store'});
+      const t = r.headers.get('etag') || r.headers.get('last-modified');
+      if (tag && t && t !== tag) return location.reload();
+      tag = tag || t;
+    } catch {}
+  };
+  if (location.protocol === 'https:') {
+    check();
+    setInterval(check, 30000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  }
 }
 </script>
 </body>
