@@ -46,6 +46,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .dm b{display:block;font-size:clamp(20px,8cqw,28px);font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dm.fut{background:var(--or-bg);color:var(--or);box-shadow:inset 0 0 0 2px #3a2410}
 .dm.fut small{color:#b86a30}
+.dm.fut .cur{display:none}
 .ds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ds div{background:var(--card);border-radius:16px;padding:7px 12px}
 .ds b{display:block;font-size:20px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
@@ -136,7 +137,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
         <div class="mid"><div class="tot" id="tot">0</div><div class="goal"><span id="pct">0</span> %</div></div>
       </div>
       <div class="day" aria-live="polite">
-        <div class="dm" id="dm"><small id="dLbl">Aujourd'hui</small><b><span id="dMoney">0</span> DA</b></div>
+        <div class="dm" id="dm"><small id="dLbl">Aujourd'hui</small><b><span id="dMoney">0</span><span class="cur"> DA</span></b></div>
         <div class="ds"><div><b id="dOrd">0</b><small>cmd</small></div><div><b id="dDon">0</b><small>donuts</small></div></div>
       </div>
     </div>
@@ -226,17 +227,14 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const diffDays = (a, b) => Math.round((a - b) / 864e5);
   const monday = d => addDays(d, -((d.getDay() + 6) % 7));
   const cap = t => t[0].toUpperCase() + t.slice(1);
-  const PRICE = {simple: 100, premium: 150, mix: 125};
   const rnd = n => { const x = Math.sin(n) * 10000; return x - Math.floor(x); };
-  // Sample day data until real data exists: past days are made up, future days come from ORDERS
+  // Sample day data until real data exists: past days are made up; future days only count booked orders, never money
   const dayData = d => {
     const off = diffDays(d, TODAY);
     if (off === 0) return {money: 4350, orders: 9, donuts: 64};
     if (off > 0) {
       const l = ORDERS[off] || [];
-      let donuts = 0, money = 0;
-      l.forEach(o => { const n = parseInt(o[2]); donuts += n; money += n * (PRICE[o[2].split(' ')[1].replace(/s$/, '')] || 125); });
-      return {money, orders: l.length, donuts, fut: true};
+      return {money: 0, orders: l.length, donuts: l.reduce((t, o) => t + parseInt(o[2]), 0), fut: true};
     }
     const seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
     const orders = 4 + Math.floor(rnd(seed) * 10), donuts = orders * (5 + Math.floor(rnd(seed + 1) * 4));
@@ -248,7 +246,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const off = diffDays(d, TODAY);
     const name = off === 0 ? "Aujourd'hui" : off === -1 ? 'Hier' : off === 1 ? 'Demain'
       : cap(d.toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric', month: 'short'}).replace('.', ''));
-    return off > 0 ? name + ' · prévu' : name;
+    return name;
   };
 
   let wOff = 0, selIdx = (TODAY.getDay() + 6) % 7, days = [];
@@ -257,7 +255,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     [...$('wk').children].forEach((b, i) => { b.classList.toggle('sel', i === selIdx); b.setAttribute('aria-pressed', i === selIdx); });
     $('dLbl').textContent = dayLabel(d);
     $('dm').classList.toggle('fut', !!x.fut);
-    countTo($('dMoney'), x.money, x.fut || !x.money ? '' : '+', 500);
+    if (x.fut) { $('dMoney').tok = {}; $('dMoney').dataset.v = 0; $('dMoney').textContent = '—'; }
+    else countTo($('dMoney'), x.money, x.money ? '+' : '', 500);
     countTo($('dOrd'), x.orders, '', 500);
     countTo($('dDon'), x.donuts, '', 500);
   };
@@ -267,7 +266,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const data = days.map(dayData), max = Math.max(1, ...data.map(x => x.money));
     const done = data.filter(x => !x.fut).reduce((t, x) => t + x.money, 0);
     $('wTitle').textContent = weekTitle(mon);
-    $('wTot').textContent = done ? fmt(done) + ' DA' : 'Prévu ' + fmt(data.reduce((t, x) => t + x.money, 0)) + ' DA';
+    $('wTot').textContent = done ? fmt(done) + ' DA' : '';
     $('wk').innerHTML = days.map((d, i) => {
       const off = diffDays(d, TODAY);
       return `<button class="dy${off === 0 ? ' today' : ''}${off > 0 ? ' fut' : ''}" data-i="${i}" aria-label="${d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'})}"><span class="bar"><i></i></span><span>${d.toLocaleDateString('fr-FR', {weekday: 'narrow'})}<b>${d.getDate()}</b></span></button>`;
