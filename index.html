@@ -109,6 +109,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:9px 15px;border-radius:99px;background:var(--card);font-size:15px;font-weight:500;transition:background .25s,color .25s,transform .15s;white-space:nowrap}
 .chip i{font-style:normal;font-size:12px;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;background:#262626;color:var(--mute)}
+.chip.late i{background:var(--red);color:#1a0300}
 .chip.on{background:var(--or);color:var(--or-ink)}
 .chip.on i{background:#0003;color:var(--or-ink)}
 .list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
@@ -564,15 +565,16 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   let nShown = [], nFirst = true;
   const renderNotifs = () => {
     const now = new Date(), today = iso(now), tomorrow = iso(addDays(TODAY, 1));
-    const todo = live().filter(o => o.status !== 'livrée' && (o.day === today || o.day === tomorrow))
+    const todo = live().filter(o => o.status !== 'livrée' && o.day <= tomorrow) // past days stay until marked
       .sort((a, b) => a.day.localeCompare(b.day) || parseInt(a.time) - parseInt(b.time));
     nShown = todo.slice(0, 3);
     $('ncount').textContent = todo.length; $('ncount').style.visibility = todo.length ? '' : 'hidden';
     $('notifs').innerHTML = nShown.length ? nShown.map((o, i) => {
       const mins = Math.round((new Date(o.day + 'T00:00').setHours(parseInt(o.time) || 0) - now) / 6e4);
-      const late = mins < 0 && o.day === today;
-      const when = o.day !== today ? 'Demain' : late ? 'En retard' : mins < 60 ? mins + ' min' : Math.round(mins / 60) + ' h';
-      return `<button class="card nt ${late ? 'late' : 'order'}${nFirst ? ' up' : ''}" style="animation-delay:${0.2 + i * 0.06}s" data-i="${i}"><span class="ni">${NI[late ? 'late' : 'order']}</span><span class="tx"><b>${esc(o.name)} · ${+o.count || 0} donuts</b><small>À livrer à ${esc(o.time)}${o.address ? ' · ' + esc(o.address) : ''}</small></span><span class="when">${when}</span></button>`;
+      const late = o.day < today || (mins < 0 && o.day === today);
+      const when = late ? 'En retard' : o.day !== today ? 'Demain' : mins < 60 ? mins + ' min' : Math.round(mins / 60) + ' h';
+      const sub = o.day < today ? `${dayLabel(new Date(o.day + 'T00:00'))} · ${esc(o.time)} · pas encore livrée` : `À livrer à ${esc(o.time)}${o.address ? ' · ' + esc(o.address) : ''}`;
+      return `<button class="card nt ${late ? 'late' : 'order'}${nFirst ? ' up' : ''}" style="animation-delay:${0.2 + i * 0.06}s" data-i="${i}"><span class="ni">${NI[late ? 'late' : 'order']}</span><span class="tx"><b>${esc(o.name)} · ${+o.count || 0} donuts</b><small>${sub}</small></span><span class="when">${when}</span></button>`;
     }).join('') : `<div class="calm${nFirst ? ' up' : ''}">Rien à livrer pour l'instant</div>`;
     nFirst = false;
   };
@@ -582,7 +584,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const b = e.target.closest('.nt'); if (!b) return;
     const o = nShown[+b.dataset.i];
     sel = diffDays(new Date(o.day + 'T00:00'), TODAY); openKey = o.id; animSel = sel; // open that order on the orders page
-    renderChips(); renderList(); toPage(1);
+    renderChips(); renderList(); chipInView(false); toPage(1);
   });
   const renderHome = () => { renderRing(); fillWeek(); renderNotifs(); };
 
@@ -599,13 +601,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const label = off => {
     if (off === 0) return "Aujourd'hui";
     if (off === 1) return 'Demain';
+    if (off === -1) return 'Hier';
     const s = dayAt(off).toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric'}).replace('.', '');
     return s[0].toUpperCase() + s.slice(1);
   };
   let sel = 0;
   const renderChips = () => {
-    $('chips').innerHTML = [0,1,2,3,4,5,6].map(off =>
-      `<button class="chip${off === sel ? ' on' : ''}" role="tab" aria-selected="${off === sel}" data-off="${off}">${label(off)}<i>${ordersOn(off).length}</i></button>`).join('');
+    const from = Math.min(-7, sel), offs = [...Array(7 - from)].map((_, i) => from + i);
+    $('chips').innerHTML = offs.map(off => {
+      const l = ordersOn(off), late = off < 0 && l.some(x => x.st !== 'done'); // red count: past orders never marked delivered
+      return `<button class="chip${off === sel ? ' on' : ''}${late ? ' late' : ''}" role="tab" aria-selected="${off === sel}" data-off="${off}">${label(off)}<i>${l.length}</i></button>`;
+    }).join('');
   };
   let shown = [], openKey = null, animSel = null;
   const keyOf = x => x.o ? x.o.id : x.r;
@@ -624,9 +630,14 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   };
   $('chips').addEventListener('click', e => {
     const c = e.target.closest('.chip'); if (!c) return;
-    sel = +c.dataset.off; renderChips(); renderList();
-    $('chips').children[sel].scrollIntoView({inline: 'center', block: 'nearest', behavior: still ? 'auto' : 'smooth'});
+    sel = +c.dataset.off; renderChips(); renderList(); chipInView(true);
   });
+  // Center the selected chip without moving the page itself
+  function chipInView(smooth) {
+    const c = $('chips'), el = c.querySelector('.chip.on'); if (!el) return;
+    const left = c.scrollLeft + el.getBoundingClientRect().left - c.getBoundingClientRect().left - (c.clientWidth - el.offsetWidth) / 2;
+    c.scrollTo({left, behavior: smooth && !still ? 'smooth' : 'auto'});
+  }
 
   // Page jumps
   const toPage = n => $('pages').scrollTo({top: n * $('pages').clientHeight, behavior: still ? 'auto' : 'smooth'});
@@ -658,9 +669,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const sub = MENU.reduce((t, [n, p]) => t + (cart[n] || 0) * p, 0);
     const count = MENU.reduce((t, [n]) => t + (cart[n] || 0), 0);
     const off = !disc ? 0 : disc.type === 'pct' ? Math.round(sub * disc.v / 100) : Math.min(disc.v, sub);
+    const pickup = !!client.name && !client.addr; // customer saved without an address: they collect it
     const auto = sub >= FREE_FROM, free = auto || freeManual;
-    const deliv = count && !free ? DELIVERY_FEE : 0;
-    return {sub, count, off, auto, free, deliv, total: sub - off + deliv};
+    const deliv = count && !free && !pickup ? DELIVERY_FEE : 0;
+    return {sub, count, off, auto, free, pickup, deliv, total: sub - off + deliv};
   };
 
   const donutSvg = (c, s = 46) => `<svg width="${s}" height="${s}" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="15" fill="none" stroke="${c}" stroke-width="12"/></svg>`;
@@ -673,12 +685,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       `<div class="ln${n === flashName ? ' flash' : ''}"><button class="mn" data-n="${n}" aria-label="Retirer un ${n}">−</button><span>${cart[n]} × ${n}</span><span>${fmt(cart[n] * p)}</span></div>`).join('');
     $('rc').innerHTML = !t.count ? '<div class="em">Touchez un donut pour l\'ajouter</div>' : lines + `<hr>
       ${t.off ? `<div class="ln sm"><span>Remise ${disc.type === 'pct' ? disc.v + ' %' : ''}</span><span>−${fmt(t.off)}</span></div>` : ''}
-      <div class="ln sm"><span>Livraison</span><span class="${t.free ? 'gr' : ''}">${t.free ? 'Gratuite' : fmt(t.deliv)}</span></div>
+      ${t.pickup ? '<div class="ln sm"><span>Retrait sur place</span><span class="gr">0</span></div>'
+        : `<div class="ln sm"><span>Livraison</span><span class="${t.free ? 'gr' : ''}">${t.free ? 'Gratuite' : fmt(t.deliv)}</span></div>`}
       <div class="ln tt"><span>Total</span><span>${fmt(t.total)} DA</span></div>
-      ${!t.free ? `<div class="near">Encore <b>${fmt(FREE_FROM - t.sub)} DA</b> pour la livraison gratuite</div>` : ''}`;
+      ${!t.free && !t.pickup ? `<div class="near">Encore <b>${fmt(FREE_FROM - t.sub)} DA</b> pour la livraison gratuite</div>` : ''}`;
     $('optFree').className = 'opt' + (t.auto ? ' auto' : freeManual ? ' on' : '');
     $('optFree').setAttribute('aria-pressed', t.free);
-    $('freeTxt').textContent = t.auto ? 'Livraison gratuite ✓' : 'Livraison offerte';
+    $('freeTxt').textContent = t.pickup ? 'Retrait sur place' : t.auto ? 'Livraison gratuite ✓' : 'Livraison offerte';
     $('optDisc').classList.toggle('on', !!disc);
     $('discTxt').textContent = !disc ? 'Remise' : disc.type === 'pct' ? 'Remise ' + disc.v + ' %' : 'Remise −' + fmt(disc.v);
   };
@@ -713,7 +726,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     reset(); editing = o;
     for (const t of (o.items || '').split(',')) { const n = parseInt(t), k = t.trim().replace(/^\d+\s*/, ''); if (n > 0 && MENU.some(([m]) => m === k)) cart[k] = n; }
     disc = o.discount ? {type: 'amt', v: o.discount} : null;
-    freeManual = !o.delivery && o.subtotal < FREE_FROM;
+    freeManual = !o.delivery && o.subtotal < FREE_FROM && !!o.address; // a pickup isn't a gifted delivery
     client = {name: o.name, phone: o.phone || '', addr: o.address || ''};
     when = {off: diffDays(new Date(o.day + 'T00:00'), TODAY), h: parseInt(o.time) || 12};
     showSheet('Modifier la commande', 'Enregistrer');
@@ -733,7 +746,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const n = b.dataset.n; cart[n]--; if (!cart[n]) delete cart[n];
     renderAll();
   });
-  $('optFree').addEventListener('click', () => { if (totals().auto) return; freeManual = !freeManual; renderRc(); });
+  $('optFree').addEventListener('click', () => { const t = totals(); if (t.auto || t.pickup) return; freeManual = !freeManual; renderRc(); });
 
   // Discount sheet
   const renderDisc = () => {
@@ -766,7 +779,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const name = $('fName').value.trim(), phone = $('fPhone').value.trim(), addr = $('fAddr').value.trim();
     if (!name) { $('fName').classList.add('bad'); $('fErr').textContent = 'Écrivez le nom du client'; return; }
     if (!phoneOk(phone)) { $('fPhone').classList.add('bad'); $('fErr').textContent = 'Numéro invalide (ex. 0555 12 34 56)'; return; }
-    client = {name, phone, addr}; $('rwClient').classList.remove('err'); $('msg').textContent = '';
+    client = {name, phone, addr}; $('rwClient').classList.remove('err'); $('msg').textContent = ''; renderRc(); // an address changes the delivery fee
     renderRows(); back();
   });
 
@@ -798,7 +811,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     else saved.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(), ...fields, status: 'à faire'});
     store.set('donuts.orders', saved);
     if (editing) openKey = editing.id;
-    sel = Math.max(0, Math.min(6, when.off)); renderChips(); renderList(); renderHome();
+    sel = Math.min(6, when.off); renderChips(); renderList(); chipInView(false); renderHome();
     back(); toast(editing ? 'Commande modifiée ✓' : 'Commande ajoutée ✓'); editing = null; sync();
   });
 
@@ -834,9 +847,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }
     const r = await call({sheet, action: 'list'});
     if (!Array.isArray(r.orders)) throw new Error(r.error);
-    // The Sheet is the truth; keep any row it doesn't have yet
+    // The Sheet is the truth: a row deleted there goes from the phone too. Only rows not sent yet are kept.
     const ids = new Set(r.orders.map(o => o.id)), mine = new Map(get().map(o => [o.id, o]));
-    put([...r.orders.map(o => mine.get(o.id)?.dirty ? mine.get(o.id) : {...o, synced: true}), ...get().filter(o => !ids.has(o.id))]);
+    put([...r.orders.map(o => mine.get(o.id)?.dirty ? mine.get(o.id) : {...o, synced: true}), ...get().filter(o => !ids.has(o.id) && !o.synced)]);
   };
   let syncing = false, again = false;
   const sync = async () => {
@@ -874,7 +887,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }).join('');
     return `<div class="rc">${x.o ? `${items}<hr>
         ${o.discount ? `<div class="ln sm"><span>Remise</span><span>−${fmt(o.discount)}</span></div>` : ''}
-        <div class="ln sm"><span>Livraison</span><span class="${o.delivery ? '' : 'gr'}">${o.delivery ? fmt(o.delivery) : 'Gratuite'}</span></div>
+        ${o.address || o.delivery ? `<div class="ln sm"><span>Livraison</span><span class="${o.delivery ? '' : 'gr'}">${o.delivery ? fmt(o.delivery) : 'Gratuite'}</span></div>` : '<div class="ln sm"><span>Retrait sur place</span><span class="gr">0</span></div>'}
         <div class="ln tt"><span>Total</span><span>${fmt(o.total)} DA</span></div>` : `<div class="ln"><span>${esc(x.what)}</span></div>`}
         ${o.phone || o.address ? `<div class="oc"><div>${o.phone ? `<b>${esc(o.phone)}</b>` : ''}${o.address ? `<small>${esc(o.address)}</small>` : ''}</div><button class="cpy" data-a="copy" aria-label="Copier téléphone et adresse">${COPY}</button></div>` : ''}
       </div>
@@ -1036,7 +1049,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       const sz = Math.round(26 + 34 * c / max), col = (MENU.find(([m]) => m === name) || [])[2] || '#888';
       return `<span>${donutSvg(col, sz)}${esc(name)}<em>${Math.round(c / all * 100)} %</em></span>`;
     }).join('');
-    const disc = x.sold.reduce((t, o) => t + (+o.discount || 0), 0), freeN = x.sold.filter(o => !+o.delivery).length;
+    const disc = x.sold.reduce((t, o) => t + (+o.discount || 0), 0), freeN = x.sold.filter(o => !+o.delivery && o.address).length; // pickups aren't a gift
     const wd = [0, 0, 0, 0, 0, 0, 0];
     for (const o of x.sold) wd[(new Date(o.day + 'T00:00').getDay() + 6) % 7] += +o.total || 0;
     const wmax = Math.max(...wd), best = wmax ? wd.indexOf(wmax) : -1;
@@ -1120,7 +1133,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     back(); renderWallet(); toast('Dépense ajoutée'); sync();
   });
 
-  renderChips(); renderList(); // after MENU and the icons exist
+  renderChips(); renderList(); chipInView(false); // after MENU and the icons exist
 
   // One-time setup link: …/donuts-maman/#connect=<script id>.<code>
   const connect = () => {
