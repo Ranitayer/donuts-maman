@@ -10,7 +10,7 @@ const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adr
 // One tab per kind of record; body.sheet picks it (orders by default)
 const TABLES = {
   orders: {name: SHEET, keys: KEYS, head: HEAD},
-  exp: {name: 'Dépenses', keys: ['id', 'created', 'day', 'category', 'amount', 'note'], head: ['ID', 'Créée le', 'Jour', 'Catégorie', 'Montant', 'Note']},
+  exp: {name: 'Dépenses', keys: ['id', 'created', 'day', 'category', 'amount', 'note', 'item', 'makes', 'donuts'], head: ['ID', 'Créée le', 'Jour', 'Catégorie', 'Montant', 'Note', 'Article', 'Fait (donuts)', 'Pour les donuts']},
   waste: {name: 'Invendus', keys: ['id', 'created', 'day', 'count'], head: ['ID', 'Créée le', 'Jour', 'Donuts invendus']}
 };
 
@@ -18,6 +18,7 @@ function sheet_(t) {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(t.name);
   if (!sh) { sh = ss.insertSheet(t.name); sh.appendRow(t.head); sh.setFrozenRows(1); }
+  else if (sh.getLastColumn() < t.head.length) sh.getRange(1, 1, 1, t.head.length).setValues([t.head]); // columns added later
   return sh;
 }
 
@@ -107,7 +108,7 @@ function doPost(e) {
 
   if (body.action === 'list') {
     const rows = sh.getDataRange().getDisplayValues().slice(1);
-    const num = ['count', 'subtotal', 'discount', 'delivery', 'total', 'amount'];
+    const num = ['count', 'subtotal', 'discount', 'delivery', 'total', 'amount', 'makes'];
     const orders = rows.filter(r => r[0]).map(r => {
       const o = {};
       KEYS.forEach((k, i) => { o[k] = num.indexOf(k) > -1 ? Number(String(r[i]).replace(/[^\d.-]/g, '')) || 0 : r[i]; });
