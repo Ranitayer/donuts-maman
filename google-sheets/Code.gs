@@ -10,7 +10,8 @@ const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adr
 // One tab per kind of record; body.sheet picks it (orders by default)
 const TABLES = {
   orders: {name: SHEET, keys: KEYS, head: HEAD},
-  exp: {name: 'Dépenses', keys: ['id', 'created', 'day', 'category', 'amount', 'note'], head: ['ID', 'Créée le', 'Jour', 'Catégorie', 'Montant', 'Note']}
+  exp: {name: 'Dépenses', keys: ['id', 'created', 'day', 'category', 'amount', 'note'], head: ['ID', 'Créée le', 'Jour', 'Catégorie', 'Montant', 'Note']},
+  waste: {name: 'Invendus', keys: ['id', 'created', 'day', 'count'], head: ['ID', 'Créée le', 'Jour', 'Donuts invendus']}
 };
 
 function sheet_(t) {
