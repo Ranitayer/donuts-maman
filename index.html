@@ -234,8 +234,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .ex .tx{flex:1}.ex .tx b{display:block;font-weight:500}.ex .tx small{color:var(--mute);font-size:13px}
 .ex .am{color:var(--red);font-weight:500;white-space:nowrap}
 .ex .del{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;color:#666}
-.addx{display:flex;align-items:center;margin:10px 0 0 auto;height:40px;padding:0 16px;border-radius:14px;background:var(--red-bg);color:var(--red);font-weight:600;font-size:15px;transition:transform .15s}
-.addx:active{transform:scale(.95)}
 .msg{color:var(--red);font-size:14px;text-align:center;min-height:20px;flex:none}
 .bd{position:fixed;inset:0;z-index:7;background:#000a;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .bd.open{opacity:1;visibility:visible;transition:opacity .3s}
@@ -385,7 +383,6 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="pring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" stroke="#262626"/><circle id="pArcE" cx="100" cy="100" r="80" stroke="var(--red)"/><circle id="pArcP" cx="100" cy="100" r="80" stroke="var(--green)"/></svg></div>
     <div class="pmid"><small>Bénéfice</small><b id="pProfit">0</b><small class="cmp" id="pCmp"></small></div>
   </div>
-  <button class="addx" id="addExp">− Dépense</button>
   <div class="pch">
     <div class="card"><i class="dot" style="background:var(--green)"></i><small>Ventes</small><b id="pSales">0</b></div>
     <div class="card"><i class="dot" style="background:var(--red)"></i><small>Dépenses</small><b id="pExp">0</b></div>
@@ -1102,10 +1099,11 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     $('pCat').innerHTML = CATS.map(c => `<button type="button" data-c="${c}" class="${c === eCat ? 'on' : ''}">${c}</button>`).join('');
     $('pExDay').innerHTML = [0, 1, 2].map(k => `<button type="button" data-d="${k}" class="${k === eDay ? 'on' : ''}">${dayLabel(addDays(TODAY, -k))}</button>`).join('');
   };
-  $('addExp').addEventListener('click', () => {
+  // Opened from the Panier (ingredients) tab once it exists
+  const openExpense = () => {
     eCat = CATS[0]; eDay = 0; $('fAmt').value = ''; $('fNote').value = ''; $('eErr').textContent = ''; $('fAmt').classList.remove('bad');
     renderExpForm(); openLayer($('mExp')); setTimeout(() => $('fAmt').focus(), 350);
-  });
+  };
   $('mExp').addEventListener('click', e => {
     const b = e.target.closest('button[data-c], button[data-d]'); if (!b) return;
     if (b.dataset.c) eCat = b.dataset.c; else eDay = +b.dataset.d;
