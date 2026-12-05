@@ -114,9 +114,10 @@ function doPost(e) {
     const num = ['count', 'subtotal', 'discount', 'delivery', 'total', 'amount', 'makes', 'price', 'fee'];
     // A number cell is read as the number itself; typed text like "1 234,50" drops its spaces and uses , as the decimal point
     const toNum = v => typeof v === 'number' ? v : Number(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
-    const orders = rows.filter(r => r[0]).map((r, j) => {
+    // keep each row next to its raw numbers before skipping blank rows, so a gap can't shift them
+    const orders = rows.map((r, j) => [r, raw[j]]).filter(([r]) => r[0]).map(([r, n]) => {
       const o = {};
-      KEYS.forEach((k, i) => { o[k] = num.indexOf(k) > -1 ? toNum(raw[j][i]) : r[i]; });
+      KEYS.forEach((k, i) => { o[k] = num.indexOf(k) > -1 ? toNum(n[i]) : r[i]; });
       return o;
     });
     return out_({orders: orders});
