@@ -12,7 +12,7 @@ const TABLES = {
   orders: {name: SHEET, keys: KEYS, head: HEAD},
   exp: {name: 'Dépenses', keys: ['id', 'created', 'day', 'category', 'amount', 'note', 'item', 'makes', 'donuts'], head: ['ID', 'Créée le', 'Jour', 'Catégorie', 'Montant', 'Note', 'Article', 'Fait (donuts)', 'Pour les donuts']},
   waste: {name: 'Invendus', keys: ['id', 'created', 'day', 'count'], head: ['ID', 'Créée le', 'Jour', 'Donuts invendus']},
-  menu: {name: 'Donuts', keys: ['id', 'created', 'name', 'price', 'color'], head: ['ID', 'Créé le', 'Nom', 'Prix', 'Couleur']},
+  menu: {name: 'Donuts', keys: ['id', 'created', 'name', 'price', 'color', 'img'], head: ['ID', 'Créé le', 'Nom', 'Prix', 'Couleur', 'Image']},
   conf: {name: 'Réglages', keys: ['id', 'created', 'value'], head: ['Réglage', 'Créé le', 'Valeur']}
 };
 

@@ -245,6 +245,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .dn.add .pl{width:46px;height:46px;border-radius:50%;border:2px dashed #444;display:grid;place-items:center;font-size:26px;color:var(--or)}
 .sw{display:flex;flex-wrap:wrap;gap:10px}
 .sw button{width:40px;height:40px;border-radius:50%}
+.ph2{display:flex;align-items:center;gap:12px}
+.ph2 img,.ph2 svg{width:64px;height:64px;object-fit:contain;flex:none}
+.ph2 button{height:40px;padding:0 14px;border-radius:13px;background:var(--card);font-size:15px;font-weight:500;display:grid;place-items:center}
 .sw button.on{box-shadow:0 0 0 3px #111,0 0 0 5px var(--or)}
 [hidden]{display:none!important}
 .kchips{display:flex;flex-wrap:wrap;gap:6px}
@@ -502,6 +505,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <h3 id="dT">Nouveau donut</h3>
   <label>Nom<input id="dName" maxlength="24" placeholder="Fraise"></label>
   <label>Prix de vente (DA)<input id="dPrice" type="number" inputmode="numeric" min="1" placeholder="150"></label>
+  <div class="q">Photo</div>
+  <div class="ph2"><span id="dPic"></span><button type="button" id="dPick">Choisir une photo</button><button type="button" id="dNoPic" style="color:var(--mute)">Retirer</button><input type="file" id="dFile" accept="image/*" hidden></div>
   <div class="q">Couleur</div>
   <div class="sw" id="dCol"></div>
   <div class="q" id="dIngQ">Ses ingrédients déjà enregistrés</div>
@@ -798,7 +803,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // ---------- New order ----------
   // The menu: [name, price DA, glaze colour], from the donuts added in the Panier
   let MENU = [];
-  const setMenu = () => { MENU = menuRows.filter(d => !d.deleted && d.name).sort((a, b) => String(a.created).localeCompare(String(b.created))).map(d => [d.name, +d.price || 0, d.color || '#c98a4b']); };
+  const setMenu = () => { MENU = menuRows.filter(d => !d.deleted && d.name).sort((a, b) => String(a.created).localeCompare(String(b.created))).map(d => [d.name, +d.price || 0, d.color || '#c98a4b', d.img || '']); };
   setMenu();
   let DELIVERY_FEE = 200, FREE_FROM = 1000, OPEN = 9, CLOSE = 21, REST = [], DISC_ON = [0, 1, 2, 3, 4, 5]; // REST: 0 = lundi … 6 = dimanche
   const applyConf = () => {
@@ -826,9 +831,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     return {sub, count, off, auto, free, pickup, deliv, total: sub - off + deliv};
   };
 
-  const donutSvg = (c, s = 46) => `<svg width="${s}" height="${s}" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="15" fill="none" stroke="${c}" stroke-width="12"/></svg>`;
+  // its photo if it has one, else a ring in its colour
+  const donutSvg = (c, s = 46, img = '') => img ? `<img src="${img}" width="${s}" height="${s}" alt="" style="object-fit:contain">` : `<svg width="${s}" height="${s}" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="15" fill="none" stroke="${c}" stroke-width="12"/></svg>`;
   const renderCar = () => {
-    $('car').innerHTML = MENU.map(([n, p, c]) => `<button class="card dn${cart[n] ? ' has' : ''}" data-n="${n}" aria-label="Ajouter un ${n}">${cart[n] ? `<i class="ct">${cart[n]}</i>` : ''}${donutSvg(c)}<span>${n}</span><small>${p} DA</small></button>`).join('') || '<div class="calm" style="flex:1">Ajoutez vos donuts dans le Panier</div>';
+    $('car').innerHTML = MENU.map(([n, p, c, im]) => `<button class="card dn${cart[n] ? ' has' : ''}" data-n="${n}" aria-label="Ajouter un ${n}">${cart[n] ? `<i class="ct">${cart[n]}</i>` : ''}${donutSvg(c, 46, im)}<span>${n}</span><small>${p} DA</small></button>`).join('') || '<div class="calm" style="flex:1">Ajoutez vos donuts dans le Panier</div>';
   };
   const renderRc = flashName => {
     const t = totals();
@@ -1220,8 +1226,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }
     const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4), max = top[0]?.[1] || 1, all = Object.values(by).reduce((t, v) => t + v, 0) || 1;
     const stars = top.map(([name, c]) => {
-      const sz = Math.round(26 + 34 * c / max), col = (MENU.find(([m]) => m === name) || [])[2] || '#888';
-      return `<span>${donutSvg(col, sz)}${esc(name)}<em>${Math.round(c / all * 100)} %</em></span>`;
+      const sz = Math.round(26 + 34 * c / max), m = MENU.find(([k]) => k === name) || [];
+      return `<span>${donutSvg(m[2] || '#888', sz, m[3])}${esc(name)}<em>${Math.round(c / all * 100)} %</em></span>`;
     }).join('');
     const disc = x.sold.reduce((t, o) => t + (+o.discount || 0), 0), freeN = x.sold.filter(o => !+o.delivery && o.address).length; // pickups aren't a gift
     const wd = [0, 0, 0, 0, 0, 0, 0];
@@ -1332,8 +1338,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   let kSel = null;
   const renderKit = () => {
     if (!MENU.some(([n]) => n === kSel)) kSel = MENU[0]?.[0] || null;
-    $('kCar').innerHTML = MENU.map(([n, p, c]) => { const r = recipe(n);
-      return `<button class="card dn${n === kSel ? ' has' : ''}" data-n="${esc(n)}" aria-pressed="${n === kSel}">${donutSvg(c)}<span>${esc(n)}</span>${r.l.length ? `<small class="gn">+${da(p - r.cost)}</small>` : `<small>${p} DA</small>`}</button>`; }).join('') +
+    $('kCar').innerHTML = MENU.map(([n, p, c, im]) => { const r = recipe(n);
+      return `<button class="card dn${n === kSel ? ' has' : ''}" data-n="${esc(n)}" aria-pressed="${n === kSel}">${donutSvg(c, 46, im)}<span>${esc(n)}</span>${r.l.length ? `<small class="gn">+${da(p - r.cost)}</small>` : `<small>${p} DA</small>`}</button>`; }).join('') +
       '<button class="card dn add" id="kAdd" aria-label="Ajouter un donut"><span class="pl">+</span><span>Ajouter</span><small>un donut</small></button>';
     if (!kSel) $('kRc').innerHTML = '<div class="em">Pas encore de donut.<br><button type="button" id="kNew">+ Ajouter un donut</button></div>';
     else {
@@ -1516,8 +1522,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     });
   });
   const COLORS = ['#5a3218', '#e8a23c', '#c98a4b', '#8fc46a', '#e05a7a', '#b03a3a', '#5aa0e0', '#9a6ad0', '#f3e2a9', '#ece7df'];
-  let dCol, dIng, dEdit = null; // dEdit = the menu row being changed
+  let dCol, dIng, dImg, dEdit = null; // dEdit = the menu row being changed
   const renderDonut = () => {
+    $('dPic').innerHTML = donutSvg(dCol, 64, dImg); $('dNoPic').hidden = !dImg;
     $('dCol').innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" class="${c === dCol ? 'on' : ''}" style="background:${c}" aria-label="Couleur ${c}" aria-pressed="${c === dCol}"></button>`).join('');
     const own = kits().filter(e => e.donuts !== 'Tous');
     $('dIngQ').hidden = $('dIng').hidden = !own.length;
@@ -1525,14 +1532,38 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   };
   const openDonut = (d = null) => {
     dEdit = d;
-    dCol = d ? d.color : COLORS[MENU.length % COLORS.length];
+    dCol = d ? d.color : COLORS[MENU.length % COLORS.length]; dImg = d?.img || '';
     dIng = new Set(d ? kits().filter(e => e.donuts !== 'Tous' && uses(e, d.name)).map(e => key(e.item)) : []);
     $('dT').textContent = d ? 'Modifier le donut' : 'Nouveau donut'; $('dOk').textContent = d ? 'Enregistrer' : 'Ajouter le donut'; $('dDel').hidden = !d;
     $('dName').value = d ? d.name : ''; $('dPrice').value = d ? d.price : ''; $('dErr').textContent = ''; $('dName').classList.remove('bad'); $('dPrice').classList.remove('bad');
     renderDonut(); openLayer($('mDonut')); setTimeout(() => $('dName').focus(), 350);
   };
+  // A photo is shrunk on the phone to a small square so it fits in one Sheet cell (max 50 000 characters)
+  const shrink = file => new Promise((ok, no) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => {
+      URL.revokeObjectURL(u);
+      const c = document.createElement('canvas'), z = Math.min(im.width, im.height);
+      for (const [px, q] of [[144, .8], [112, .7], [96, .55]]) {
+        c.width = c.height = px; const x = c.getContext('2d'); x.clearRect(0, 0, px, px);
+        x.drawImage(im, (im.width - z) / 2, (im.height - z) / 2, z, z, 0, 0, px, px); // centre square
+        const d = c.toDataURL('image/webp', q);
+        if (d.length < 45000) return ok(d);
+      }
+      no();
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); no(); };
+    im.src = u;
+  });
+  $('dFile').addEventListener('change', async () => {
+    const f = $('dFile').files[0]; $('dFile').value = ''; if (!f) return;
+    try { dImg = await shrink(f); $('dErr').textContent = ''; } catch { $('dErr').textContent = 'Photo illisible, essayez une autre'; }
+    renderDonut();
+  });
   $('mDonut').addEventListener('click', e => {
     const b = e.target.closest('button[type=button]'); if (!b) return;
+    if (b.id === 'dPick') return $('dFile').click();
+    if (b.id === 'dNoPic') dImg = '';
     if (b.dataset.c) dCol = b.dataset.c;
     else if (b.dataset.i) dIng.has(b.dataset.i) ? dIng.delete(b.dataset.i) : dIng.add(b.dataset.i);
     renderDonut();
@@ -1548,9 +1579,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     if (!(price > 0 && price < 1e5)) return bad('dPrice', 'Écrivez le prix');
     const old = dEdit?.name;
     if (dEdit) {
-      const d = fresh(menuRows, dEdit); Object.assign(d, {name, price, color: dCol, dirty: true}); if (!menuRows.includes(d)) menuRows.push(d);
+      const d = fresh(menuRows, dEdit); Object.assign(d, {name, price, color: dCol, img: dImg, dirty: true}); if (!menuRows.includes(d)) menuRows.push(d);
       if (old !== name) renameDonut(old, name);
-    } else menuRows.push({id: newId(), created: new Date().toISOString(), name, price, color: dCol});
+    } else menuRows.push({id: newId(), created: new Date().toISOString(), name, price, color: dCol, img: dImg});
     store.set('donuts.menu', menuRows); setMenu();
     // which donut-specific ingredients it uses, on every record of the item so the next purchase keeps it
     for (const e of kits()) if (e.donuts !== 'Tous') setUse(key(e.item), name, dIng.has(key(e.item)));
