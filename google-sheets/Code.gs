@@ -5,8 +5,8 @@
 const TOKEN = 'COLLE_TON_CODE_ICI';
 
 const SHEET = 'Commandes';
-const KEYS = ['id', 'created', 'day', 'time', 'name', 'phone', 'address', 'count', 'items', 'subtotal', 'discount', 'delivery', 'total', 'status', 'mode'];
-const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adresse', 'Donuts', 'Détail', 'Sous-total', 'Remise', 'Livraison', 'Total', 'Statut', 'Mode'];
+const KEYS = ['id', 'created', 'day', 'time', 'name', 'phone', 'address', 'count', 'items', 'subtotal', 'discount', 'delivery', 'total', 'status', 'mode', 'prices', 'fee', 'cost'];
+const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adresse', 'Donuts', 'Détail', 'Sous-total', 'Remise', 'Livraison', 'Total', 'Statut', 'Mode', 'Prix (app)', 'Frais livreur', 'Coût ingrédients (app)'];
 // One tab per kind of record; body.sheet picks it (orders by default)
 const TABLES = {
   orders: {name: SHEET, keys: KEYS, head: HEAD},
@@ -60,18 +60,16 @@ function doPost(e) {
     return out_({ok: true});
   }
 
-  // Change the status of existing orders, e.g. {id, status: 'livrée'}
+  // Change only some fields of existing rows, e.g. {id, status: 'livrée'}: other fields edited elsewhere stay
   if (body.action === 'status') {
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
       const last = sh.getLastRow();
       const ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
-      const col = KEYS.indexOf('status') + 1;
-      if (!col) return out_({error: 'action'});
       (body.orders || []).forEach(o => {
         const i = ids.indexOf(String(o.id));
-        if (i > -1) sh.getRange(i + 2, col).setValue(cell_(o.status));
+        if (i > -1) Object.keys(o).forEach(k => { const c = KEYS.indexOf(k); if (c > 0) sh.getRange(i + 2, c + 1).setValue(cell_(o[k])); });
       });
     } finally {
       lock.releaseLock();
@@ -112,11 +110,13 @@ function doPost(e) {
   }
 
   if (body.action === 'list') {
-    const rows = sh.getDataRange().getDisplayValues().slice(1);
-    const num = ['count', 'subtotal', 'discount', 'delivery', 'total', 'amount', 'makes', 'price'];
-    const orders = rows.filter(r => r[0]).map(r => {
+    const range = sh.getDataRange(), rows = range.getDisplayValues().slice(1), raw = range.getValues().slice(1);
+    const num = ['count', 'subtotal', 'discount', 'delivery', 'total', 'amount', 'makes', 'price', 'fee'];
+    // A number cell is read as the number itself; typed text like "1 234,50" drops its spaces and uses , as the decimal point
+    const toNum = v => typeof v === 'number' ? v : Number(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
+    const orders = rows.filter(r => r[0]).map((r, j) => {
       const o = {};
-      KEYS.forEach((k, i) => { o[k] = num.indexOf(k) > -1 ? Number(String(r[i]).replace(/[^\d.-]/g, '')) || 0 : r[i]; });
+      KEYS.forEach((k, i) => { o[k] = num.indexOf(k) > -1 ? toNum(raw[j][i]) : r[i]; });
       return o;
     });
     return out_({orders: orders});

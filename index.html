@@ -583,7 +583,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const store = {
     get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { setTimeout(() => toast('Mémoire du téléphone pleine : pas enregistré'), 0); return false; } }
   };
   // Real orders: kept on the phone first (never lost offline), then copied to Google Sheets
   let cloud = store.get('donuts.cloud');
@@ -600,6 +600,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   };
   let menuRows = store.get('donuts.menu') || []; // {id, created, name, price, color}: the donuts on sale, added in the Panier
   let waste = store.get('donuts.waste') || []; // {id, created, day, count}: donuts left unsold that night
+  // One count per day: older phones could save two rows for a day, the latest one counts
+  const wasteByDay = () => { const b = {}; for (const w of waste) if (!w.deleted && (!b[w.day] || String(w.created) > String(b[w.day].created))) b[w.day] = w; return b; };
   // Sample orders only show until the Sheet is connected
   const ordersOn = off => {
     const day = iso(dayAt(off));
@@ -610,6 +612,19 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   // Ring: all money from delivered orders; the arc is this month's delivered money against the goal
   const live = () => saved.filter(o => !o.deleted);
+  const J = s => { try { const v = s ? JSON.parse(s) : {}; return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+  const lines = o => String(o.items || '').split(',').map(t => [parseInt(t), t.trim().replace(/^\d+\s*/, '')]).filter(([n, k]) => n > 0 && k);
+  // Unit price of each donut as sold: saved with the order; older orders are worked out from their subtotal
+  const unitPrices = o => {
+    const p = J(o.prices), l = lines(o);
+    if (l.every(([, k]) => p[k] != null)) return p;
+    if (l.length === 1) return {[l[0][1]]: Math.round((+o.subtotal || 0) / l[0][0])};
+    const r = {}; let left = +o.subtotal || 0, unk = 0;
+    for (const [n, k] of l) { const m = MENU.find(([x]) => x === k); if (p[k] != null) r[k] = +p[k]; else if (m) r[k] = m[1]; else { unk += n; continue; } left -= n * r[k]; }
+    for (const [, k] of l) if (r[k] == null) r[k] = unk ? Math.max(0, Math.round(left / unk)) : 0;
+    return r;
+  };
+  const courier = o => +o.fee || 200; // what the delivery man cost on that day (orders before this was saved: 200)
   const isPick = o => o.mode ? o.mode === 'retrait' : !o.address; // older orders: no address meant pickup
   const kept = o => (+o.total || 0) - (isPick(o) ? 0 : +o.delivery || 0); // the delivery fee goes to the delivery man
   const paid = l => l.filter(o => o.status === 'livrée').reduce((t, o) => t + kept(o), 0);
@@ -809,7 +824,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // ---------- New order ----------
   // The menu: [name, price DA, glaze colour], from the donuts added in the Panier
   let MENU = [];
-  const setMenu = () => { MENU = menuRows.filter(d => !d.deleted && d.name).sort((a, b) => String(a.created).localeCompare(String(b.created))).map(d => [d.name, +d.price || 0, d.color || '#c98a4b', d.img || '']); };
+  const setMenu = () => { MENU = menuRows.filter(d => !d.deleted && d.name).sort((a, b) => String(a.created).localeCompare(String(b.created))).map(d => [String(d.name), +d.price || 0, /^#[0-9a-f]{3,8}$/i.test(d.color) ? d.color : '#c98a4b', /^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(d.img) ? d.img : '']); }; // only a real colour or picture reaches the page
   setMenu();
   let DELIVERY_FEE = 200, FREE_FROM = 1000, OPEN = 9, CLOSE = 21, REST = [], DISC_ON = [0, 1, 2, 3, 4, 5]; // REST: 0 = lundi … 6 = dimanche
   const applyConf = () => {
@@ -820,16 +835,17 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     goal = +cfg('goal', store.get('donuts.goal') || 0) || null;
   };
   const DISCOUNTS = [['5 %', 'pct', 5], ['10 %', 'pct', 10], ['20 %', 'pct', 20], ['−50 DA', 'amt', 50], ['−100 DA', 'amt', 100], ['−200 DA', 'amt', 200]];
-  let cart, disc, freeManual, pickup, pickFee, client, when, editing = null;
+  let cart, disc, freeManual, pickup, pickFee, client, when, editing = null, EM = null;
+  const om = () => EM || MENU; // the editor's menu: an order being changed keeps its own donuts and prices
   const reset = () => {
-    cart = {}; disc = null; freeManual = false; pickup = false; pickFee = false; client = {name: '', phone: '', addr: ''};
+    cart = {}; EM = null; disc = null; freeManual = false; pickup = false; pickFee = false; client = {name: '', phone: '', addr: ''};
     const h = new Date().getHours() + 1;
     when = h > CLOSE ? {off: 1, h: OPEN} : {off: 0, h: Math.max(OPEN, h)};
   };
   // All money maths in one place; free delivery is decided on the donuts before any discount
   const totals = () => {
-    const sub = MENU.reduce((t, [n, p]) => t + (cart[n] || 0) * p, 0);
-    const count = MENU.reduce((t, [n]) => t + (cart[n] || 0), 0);
+    const sub = om().reduce((t, [n, p]) => t + (cart[n] || 0) * p, 0);
+    const count = om().reduce((t, [n]) => t + (cart[n] || 0), 0);
     const off = !disc ? 0 : disc.type === 'pct' ? Math.round(sub * disc.v / 100) : Math.min(disc.v, sub);
     // pickup: no fee unless she chooses to charge it; delivery: free from FREE_FROM or when offered
     const auto = !pickup && sub >= FREE_FROM, free = pickup ? !pickFee : auto || freeManual;
@@ -840,12 +856,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // its photo if it has one, else a ring in its colour
   const donutSvg = (c, s = 46, img = '') => img ? `<img src="${img}" width="${s}" height="${s}" alt="" style="object-fit:contain">` : `<svg width="${s}" height="${s}" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="15" fill="none" stroke="${c}" stroke-width="12"/></svg>`;
   const renderCar = () => {
-    $('car').innerHTML = MENU.map(([n, p, c, im]) => `<button class="card dn${cart[n] ? ' has' : ''}" data-n="${n}" aria-label="Ajouter un ${n}">${cart[n] ? `<i class="ct">${cart[n]}</i>` : ''}${donutSvg(c, 46, im)}<span>${n}</span><small>${p} DA</small></button>`).join('') || '<div class="calm" style="flex:1">Ajoutez vos donuts dans le Panier</div>';
+    $('car').innerHTML = om().map(([n, p, c, im]) => `<button class="card dn${cart[n] ? ' has' : ''}" data-n="${esc(n)}" aria-label="Ajouter un ${esc(n)}">${cart[n] ? `<i class="ct">${cart[n]}</i>` : ''}${donutSvg(c, 46, im)}<span>${esc(n)}</span><small>${p} DA</small></button>`).join('') || '<div class="calm" style="flex:1">Ajoutez vos donuts dans le Panier</div>';
   };
   const renderRc = flashName => {
     const t = totals();
-    const lines = MENU.filter(([n]) => cart[n]).map(([n, p]) =>
-      `<div class="ln${n === flashName ? ' flash' : ''}"><button class="mn" data-n="${n}" aria-label="Retirer un ${n}">−</button><span>${cart[n]} × ${n}</span><span>${fmt(cart[n] * p)}</span></div>`).join('');
+    const lines = om().filter(([n]) => cart[n]).map(([n, p]) =>
+      `<div class="ln${n === flashName ? ' flash' : ''}"><button class="mn" data-n="${esc(n)}" aria-label="Retirer un ${esc(n)}">−</button><span>${cart[n]} × ${esc(n)}</span><span>${fmt(cart[n] * p)}</span></div>`).join('');
     $('rc').innerHTML = !t.count ? '<div class="em">Touchez un donut pour l\'ajouter</div>' : lines + `<hr>
       ${t.off ? `<div class="ln sm"><span>Remise ${disc.type === 'pct' ? disc.v + ' %' : ''}</span><span>−${fmt(t.off)}</span></div>` : ''}
       <div class="ln sm"><span>${t.pickup ? 'Retrait sur place' : 'Livraison'}</span><span class="${t.free ? 'gr' : ''}">${t.free ? (t.pickup ? '0' : 'Gratuite') : fmt(t.deliv)}</span></div>
@@ -903,7 +919,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // shortcut: a % discount comes back as its DA amount, so it won't follow cart changes; store the type if that matters
   const openEdit = o => {
     reset(); editing = o;
-    for (const t of (o.items || '').split(',')) { const n = parseInt(t), k = t.trim().replace(/^\d+\s*/, ''); if (n > 0 && MENU.some(([m]) => m === k)) cart[k] = n; }
+    const up = unitPrices(o), l = lines(o);
+    for (const [n, k] of l) cart[k] = n;
+    EM = [...l.map(([, k]) => { const m = MENU.find(([x]) => x === k); return [k, up[k] || 0, m?.[2] || '#888', m?.[3] || '']; }), ...MENU.filter(([n]) => !(n in cart))];
     disc = o.discount ? {type: 'amt', v: o.discount} : null;
     pickup = isPick(o); pickFee = pickup && !!+o.delivery;
     freeManual = !pickup && !+o.delivery && o.subtotal < FREE_FROM;
@@ -986,14 +1004,21 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const t = totals();
     if (!t.count) { $('msg').textContent = 'Ajoutez au moins un donut'; $('rc').classList.remove('shake'); $('rc').offsetWidth; $('rc').classList.add('shake'); return; }
     if (!client.name) { $('msg').textContent = 'Ajoutez le client'; $('rwClient').classList.add('err'); return; }
+    const ip = Object.fromEntries(om().filter(([n]) => cart[n]).map(([n, p]) => [n, p]));
     const fields = {
       day: iso(dayAt(when.off)), time: when.h + 'h', name: client.name, phone: client.phone, address: client.addr,
-      count: t.count, items: MENU.filter(([n]) => cart[n]).map(([n]) => cart[n] + ' ' + n).join(', '),
-      subtotal: t.sub, discount: t.off, delivery: t.deliv, total: t.total, mode: pickup ? 'retrait' : 'livraison'
+      count: t.count, items: om().filter(([n]) => cart[n]).map(([n]) => cart[n] + ' ' + n).join(', '),
+      subtotal: t.sub, discount: t.off, delivery: t.deliv, total: t.total, mode: pickup ? 'retrait' : 'livraison',
+      prices: JSON.stringify(ip)
     };
-    if (editing) { const o = fresh(saved, editing); Object.assign(o, fields, {dirty: true}); if (!saved.includes(o)) saved.push(o); }
-    else saved.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(), ...fields, status: 'à faire'});
-    store.set('donuts.orders', saved);
+    let undo;
+    if (editing) {
+      const o = fresh(saved, editing), was = {...o}, had = saved.includes(o);
+      Object.assign(o, fields, {fee: +o.fee || DELIVERY_FEE, dirty: true}); if (!had) saved.push(o);
+      if (o.status === 'livrée') o.cost = costNow(o);
+      undo = () => { for (const k in o) delete o[k]; Object.assign(o, was); if (!had) saved.pop(); };
+    } else { saved.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(), ...fields, fee: DELIVERY_FEE, status: 'à faire'}); undo = () => saved.pop(); }
+    if (!store.set('donuts.orders', saved)) { undo(); $('msg').textContent = 'Mémoire du téléphone pleine : commande non enregistrée'; return; }
     if (editing) openKey = editing.id;
     sel = Math.min(6, when.off); renderChips(); renderList(); chipInView(false); renderHome();
     back(); toast(editing ? 'Commande modifiée ✓' : 'Commande ajoutée ✓'); editing = null; sync();
@@ -1003,7 +1028,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // Dot (class good/err/busy): green = saved, grey = offline / not connected / sending, red = error
   let cloudNow = ['', 'Non connecté'], lastSync = store.get('donuts.lastSync');
   const cloudState = (cls, txt) => { const b = $('cloudSt'); b.className = 'cst ' + cls; b.title = txt; b.setAttribute('aria-label', txt); cloudNow = [cls, txt]; renderSet(); };
-  const pendingTxt = () => { const n = [...saved, ...expenses, ...waste, ...menuRows, ...confRows].filter(o => !o.synced || o.dirty).length; return n ? `${n} en attente` : null; };
+  const pendingTxt = () => { const n = [...saved, ...expenses, ...waste, ...menuRows, ...confRows].filter(o => !o.synced || o.dirty || o.sdirty).length; return n ? `${n} en attente` : null; };
   const call = body => fetch(cloud.url, {method: 'POST', body: JSON.stringify({token: cloud.token, ...body})}).then(r => r.json());
   // One Sheet tab: send new, deleted, then edited rows, then take the Sheet's copy.
   // get() is read again after every await so anything added meanwhile is kept.
@@ -1012,9 +1037,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const syncList = async (sheet, get, put) => {
     const pending = get().filter(o => !o.synced && !o.deleted);
     if (pending.length) {
+      const sent = new Map(pending.map(o => [o.id, JSON.stringify(o)]));
       const r = await call({sheet, action: 'add', orders: pending});
       if (!r.ok) throw new Error(r.error);
-      pending.forEach(o => { o.synced = true; o.dirty = false; });
+      pending.forEach(o => { o.dirty = JSON.stringify(o) !== sent.get(o.id); o.synced = true; }); // edited meanwhile: send the edit next
       put(get());
     }
     put(get().filter(o => !(o.deleted && !o.synced))); // deleted before it ever reached the Sheet
@@ -1032,11 +1058,20 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       changed.forEach(o => { if (JSON.stringify(o) === sent.get(o.id)) o.dirty = false; }); // edited again meanwhile: send again next time
       put(get());
     }
+    const st = get().filter(o => o.synced && !o.dirty && o.sdirty && !o.deleted);
+    if (st.length) {
+      const sent = new Map(st.map(o => [o.id, o.status + o.cost]));
+      const r = await call({sheet, action: 'status', orders: st.map(o => ({id: o.id, status: o.status, cost: o.cost || ''}))});
+      if (!r.ok) throw new Error(r.error);
+      st.forEach(o => { if (o.status + o.cost === sent.get(o.id)) o.sdirty = false; });
+      put(get());
+    }
     const r = await call({sheet, action: 'list'});
     if (!Array.isArray(r.orders)) throw new Error(r.error);
     // The Sheet is the truth: a row deleted there goes from the phone too. Only rows not sent yet are kept.
     const ids = new Set(r.orders.map(o => o.id)), mine = new Map(get().map(o => [o.id, o]));
-    put([...r.orders.map(o => mine.get(o.id)?.dirty ? mine.get(o.id) : {...o, synced: true}), ...get().filter(o => !ids.has(o.id) && !o.synced)]);
+    const keep = o => { const m = mine.get(o.id); return m?.dirty ? m : m?.sdirty ? {...o, status: m.status, cost: m.cost, synced: true, sdirty: true} : {...o, synced: true}; };
+    put([...r.orders.map(keep), ...get().filter(o => !ids.has(o.id) && !o.synced)]);
   };
   let syncing = false, again = false;
   const sync = async () => {
@@ -1059,7 +1094,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   $('cloudSt').addEventListener('click', sync);
   addEventListener('online', sync);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
-  setInterval(() => { if ([...saved, ...expenses, ...waste, ...menuRows, ...confRows].some(o => !o.synced || o.dirty)) sync(); }, 60000);
+  setInterval(() => { if ([...saved, ...expenses, ...waste, ...menuRows, ...confRows].some(o => !o.synced || o.dirty || o.sdirty)) sync(); }, 60000);
 
   // ---------- Order panel: ticket, copy phone + address, call, delivered ----------
   const PHONE = '<svg class="i" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
@@ -1070,10 +1105,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   // The unfolded part of a card: ticket, phone + address with copy, then Appeler / Livrer / Modifier / Supprimer
   function orderBody(x) {
     const o = x.o || {}, done = x.st === 'done';
-    const items = (o.items || '').split(',').map(t => t.trim()).filter(Boolean).map(t => {
-      const n = parseInt(t), name = t.replace(/^\d+\s*/, ''), m = MENU.find(([k]) => k === name);
-      return `<div class="ln"><span>${n} × ${esc(name)}</span><span>${m ? fmt(n * m[1]) : ''}</span></div>`;
-    }).join('');
+    const up = unitPrices(o);
+    const items = lines(o).map(([n, name]) => `<div class="ln"><span>${n} × ${esc(name)}</span><span>${fmt(n * (up[name] || 0))}</span></div>`).join('');
     return `<div class="rc">${x.o ? `${items}<hr>
         ${o.discount ? `<div class="ln sm"><span>Remise</span><span>−${fmt(o.discount)}</span></div>` : ''}
         <div class="ln sm"><span>${isPick(o) ? 'Retrait sur place' : 'Livraison'}</span><span class="${+o.delivery ? '' : 'gr'}">${+o.delivery ? fmt(o.delivery) : isPick(o) ? '0' : 'Gratuite'}</span></div>
@@ -1116,7 +1149,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }
     if (a === 'liv') {
       const done = x.st !== 'done';
-      if (x.o) { const o = fresh(saved, x.o); o.status = done ? 'livrée' : 'à faire'; o.dirty = true; store.set('donuts.orders', saved); sync(); }
+      if (x.o) { const o = fresh(saved, x.o); o.status = done ? 'livrée' : 'à faire'; if (done) o.cost = costNow(o); if (o.synced) o.sdirty = true; store.set('donuts.orders', saved); sync(); }
       else x.r[3] = done ? 'done' : 'later'; // sample order: on screen only
       renderList(); renderChips(); renderHome();
       if (done) cardOf(shown.find(y => keyOf(y) === keyOf(x)))?.querySelector('.liv').classList.add('pop');
@@ -1192,9 +1225,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const [a, b] = range(p, k), from = iso(a), to = iso(b), inP = x => x.day >= from && x.day < to;
     const ex = expenses.filter(e => isSpend(e) && inP(e));
     const sold = live().filter(o => inP(o) && o.status === 'livrée');
-    const gifts = sold.filter(gifted); // shortcut: priced at today's delivery fee, store the fee on the order if it starts changing often
-    const sales = paid(sold), spent = ex.reduce((t, e) => t + (+e.amount || 0), 0) + gifts.length * DELIVERY_FEE;
-    const wasted = waste.filter(w => !w.deleted && inP(w)).reduce((t, w) => t + (+w.count || 0), 0);
+    const gifts = sold.filter(gifted);
+    const sales = paid(sold), spent = ex.reduce((t, e) => t + (+e.amount || 0), 0) + gifts.reduce((t, o) => t + courier(o), 0);
+    const wasted = Object.values(wasteByDay()).filter(inP).reduce((t, w) => t + (+w.count || 0), 0);
     return {sales, spent, profit: sales - spent, ex, sold, wasted};
   };
   const PC = 2 * Math.PI * 80;
@@ -1221,7 +1254,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     $('pRing').setAttribute('aria-label', `${perLabel(per, pBack)} : ventes ${fmt(x.sales)} DA, dépenses ${fmt(x.spent)} DA, bénéfice ${fmt(x.profit)} DA`);
     renderBento(x);
     const [wa, wb] = range('s', 0), wFrom = iso(wa), wTo = iso(wb); // the list restarts every Monday; totals above keep everything
-    const gifts = live().filter(o => o.status === 'livrée' && gifted(o) && o.day >= wFrom && o.day < wTo).map(o => ({gift: 1, day: o.day, created: o.created, item: 'Livraison offerte', note: o.name, amount: DELIVERY_FEE}));
+    const gifts = live().filter(o => o.status === 'livrée' && gifted(o) && o.day >= wFrom && o.day < wTo).map(o => ({gift: 1, day: o.day, created: o.created, item: 'Livraison offerte', note: o.name, amount: courier(o)}));
     const list = [...expenses.filter(e => isSpend(e) && e.day >= wFrom && e.day < wTo), ...gifts].sort((a, b) => b.day.localeCompare(a.day) || String(b.created).localeCompare(String(a.created)));
     $('pList').innerHTML = list.length ? '<h4>Dépenses de la semaine</h4>' + list.map(e => `<div class="card ex"><span class="tx"><b>${esc(e.item || e.category)}${e.note ? ' · ' + esc(e.note) : ''}</b><small>${esc(dayLabel(new Date(e.day + 'T00:00')))}</small></span><span class="am">−${fmt(e.amount)}</span>${e.gift ? '' : `<button class="del" data-id="${esc(e.id)}" aria-label="Supprimer cette dépense">${BIN}</button>`}</div>`).join('')
       : '<div class="calm">Aucune dépense cette semaine</div>';
@@ -1248,12 +1281,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const made = donuts + x.wasted;
     // Real profit: sales minus what the sold donuts cost in ingredients, at the prices of the day each order was sold
     const acc = {}, memo = {};
-    for (const o of x.sold) for (const t of String(o.items || '').split(',')) {
-      const c = parseInt(t), name = t.trim().replace(/^\d+\s*/, ''), m = MENU.find(([k]) => k === name);
-      if (!(c > 0) || !name) continue;
-      const cost = m ? (memo[name + o.day] ??= costAt(name, o.day)) : 0, r = acc[name] ??= {name, c: 0, col: m?.[2] || '#888', cost: 0, gain: 0, known: !!m};
-      r.c += c; r.cost += c * cost; if (m) r.gain += c * (m[1] - cost);
-    }
+    for (const o of x.sold) { const oc = J(o.cost), up = unitPrices(o); for (const [c, name] of lines(o)) {
+      const m = MENU.find(([k]) => k === name);
+      // the cost saved when it was delivered; older orders: worked out now
+      const cost = oc[name] != null ? +oc[name] : m ? (memo[name + o.day] ??= costAt(name, o.day)) : 0;
+      const r = acc[name] ??= {name, c: 0, col: m?.[2] || '#888', cost: 0, gain: 0, known: true};
+      r.c += c; r.cost += c * cost; r.gain += c * ((up[name] || 0) - cost);
+    } }
     const rows = Object.values(acc), ingr = rows.reduce((t, r) => t + r.cost, 0), real = x.sales - ingr;
     const rank = rows.filter(r => r.known).sort((a, b) => b.gain - a.gain).slice(0, 5);
     $('bento').innerHTML = `
@@ -1265,14 +1299,14 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <div class="card bt"><small>Commande moyenne</small><b>${n ? fmt(x.sales / n) + ' DA' : dash}</b></div>
       <div class="card bt"><small>Donuts par commande</small><b>${n ? (Math.round(donuts / n * 10) / 10).toLocaleString('fr-FR') : dash}</b></div>
       <div class="card bt"><small>Remises données</small><b class="${disc ? 'rd' : ''}">${disc ? '−' + fmt(disc) : '0'}</b></div>
-      <div class="card bt"><small>Livraisons offertes${freeN ? ' · ' + freeN : ''}</small><b class="${freeN ? 'rd' : ''}">${freeN ? '−' + fmt(freeN * DELIVERY_FEE) : '0'}</b></div>
+      <div class="card bt"><small>Livraisons offertes${freeN ? ' · ' + freeN : ''}</small><b class="${freeN ? 'rd' : ''}">${freeN ? '−' + fmt(x.sold.filter(gifted).reduce((t, o) => t + courier(o), 0)) : '0'}</b></div>
       ${per === 'j' ? '' : `<div class="card bt w"><div class="hd"><small>Meilleur jour</small><b>${best < 0 ? dash : cap(WD[best])}</b></div>
         <div class="wd">${wd.map((v, i) => `<span class="${i === best ? 'best' : ''}"><i style="background:${SHADE[v ? Math.max(1, Math.ceil(v / wmax * 4)) : 0]}"></i>${'LMMJVSD'[i]}</span>`).join('')}</div></div>`}
       <div class="card bt w ws"><span><small>Invendus</small><br><b class="${x.wasted ? 'rd' : ''}">${x.wasted}${made && x.wasted ? ` · ${Math.round(x.wasted / made * 100)} %` : ''}</b></span><button class="go" id="wCount">Compter</button></div>`;
   };
   // Tonight's leftovers: one number per day, − / + to set it
   let wDay = 0, wN = 0;
-  const wRec = () => waste.find(w => !w.deleted && w.day === iso(addDays(TODAY, -wDay)));
+  const wRec = () => wasteByDay()[iso(addDays(TODAY, -wDay))];
   const renderWaste = () => {
     $('pWDay').innerHTML = [0, 1].map(k => `<button type="button" data-d="${k}" class="${k === wDay ? 'on' : ''}">${dayLabel(addDays(TODAY, -k))}</button>`).join('');
     $('wNum').textContent = wN;
@@ -1286,9 +1320,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   $('wPlus').addEventListener('click', () => { wN = Math.min(999, wN + 1); renderWaste(); });
   $('mWaste').addEventListener('submit', e => {
     e.preventDefault();
-    const r = wRec();
-    if (r) { r.count = wN; r.dirty = true; }
-    else waste.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(), day: iso(addDays(TODAY, -wDay)), count: wN});
+    const day = iso(addDays(TODAY, -wDay)), id = 'w' + day;
+    for (const w of waste) if (w.day === day && w.id !== id && !w.deleted) w.deleted = true; // old duplicate rows
+    const r = waste.find(w => w.id === id);
+    // marked as sent so it goes through 'update', which replaces the day's row on the Sheet or adds it
+    if (r) Object.assign(r, {count: wN, created: new Date().toISOString(), deleted: false, synced: true, dirty: true});
+    else waste.push({id, created: new Date().toISOString(), day, count: wN, synced: true, dirty: true});
     store.set('donuts.waste', waste);
     back(); renderWallet(); toast('Invendus enregistrés'); sync();
   });
@@ -1332,6 +1369,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   const per1 = e => e.amount / e.makes;
   const da = v => (Math.abs(v) >= 10 ? fmt(Math.round(v)) : String(Math.round(v * 10) / 10).replace('.', ',')) + ' DA';
   // A donut's ingredient cost on a given day: each ingredient's last price known that day (or its first price, if entered later)
+  // Ingredient cost of each donut in an order, kept with it once sold (costs already saved stay)
+  function costNow(o) { const c = J(o.cost); for (const [, k] of lines(o)) c[k] ??= Math.round(costAt(k, o.day) * 100) / 100; return JSON.stringify(c); }
   const costAt = (n, day) => {
     let t = 0;
     for (const e of kits()) if (uses(e, n)) {
@@ -1630,7 +1669,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       <button class="card st" data-t="disc"><small>Remises rapides</small><b>${DISC_ON.length}</b><span>${DISC_ON.map(i => DISCOUNTS[i]?.[0]).filter(Boolean).join(' · ') || 'aucune'}</span></button>
       <div class="card st w"><div class="srow"><small>Google Sheets</small><i class="cst2 ${cloudNow[0]}">${esc(cloudNow[1])}</i></div>
         <span>Dernière synchro : ${ago(lastSync)}</span>
-        <div class="sbtn"><button class="go" id="sSync"${cloud ? '' : ' disabled'}>Synchroniser</button>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir le Sheet</a>` : `<button id="sUrl"${cloud ? '' : ' disabled'}>Ouvrir le Sheet</button>`}</div></div>`;
+        <div class="sbtn"><button class="go" id="sSync"${cloud ? '' : ' disabled'}>Synchroniser</button>${/^https:\/\/docs\.google\.com\//.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir le Sheet</a>` : `<button id="sUrl"${cloud ? '' : ' disabled'}>Ouvrir le Sheet</button>`}</div></div>`;
   }
   // Edit box: rows of − value + (the value can also be typed), or pills to switch on and off
   let setT = null, draft = {};
@@ -1649,7 +1688,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   $('setGrid').addEventListener('click', async e => {
     if (e.target.closest('#sSync')) { await sync(); return renderSet(); }
     if (e.target.closest('#sUrl')) { // the Sheet's link comes from the script once, then stays on the phone
-      try { const r = await call({action: 'url'}); if (r.url) { store.set('donuts.sheetUrl', r.url); renderSet(); window.open(r.url, '_blank'); } } catch { toast('Hors ligne'); }
+      try { const r = await call({action: 'url'}); if (/^https:\/\/docs\.google\.com\//.test(r.url)) { store.set('donuts.sheetUrl', r.url); renderSet(); window.open(r.url, '_blank'); } } catch { toast('Hors ligne'); }
       return;
     }
     const t = e.target.closest('[data-t]'); if (!t) return;
