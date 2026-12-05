@@ -166,6 +166,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .near{font-size:13px;color:#8a7458;margin-top:4px}
 .near b{color:#d4600f;font-weight:600}
 .opts{display:flex;gap:8px;flex:none}
+.opt span{line-height:1.15;text-align:center}
 .opt{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:46px;border-radius:15px;background:var(--card);font-size:15px;font-weight:500;color:#bbb;transition:background .2s,color .2s}
 .opt .i{width:19px;height:19px}
 .opt.on{background:var(--or-bg);color:var(--or);box-shadow:inset 0 0 0 2px #4a2a10}
@@ -416,6 +417,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="opts">
       <button class="opt" id="optDisc"><svg class="i" viewBox="0 0 24 24"><path d="M9 15l6-6"/><circle cx="9.5" cy="9.5" r=".5"/><circle cx="14.5" cy="14.5" r=".5"/><path d="M5 7.2A2.2 2.2 0 0 1 7.2 5h1a2.2 2.2 0 0 0 1.55-.64l.7-.7a2.2 2.2 0 0 1 3.12 0l.7.7c.42.41.98.64 1.55.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58.23 1.14.64 1.55l.7.7a2.2 2.2 0 0 1 0 3.12l-.7.7a2.2 2.2 0 0 0-.64 1.55v1a2.2 2.2 0 0 1-2.2 2.2h-1a2.2 2.2 0 0 0-1.55.64l-.7.7a2.2 2.2 0 0 1-3.12 0l-.7-.7a2.2 2.2 0 0 0-1.55-.64h-1A2.2 2.2 0 0 1 5 16.8v-1a2.2 2.2 0 0 0-.64-1.55l-.7-.7a2.2 2.2 0 0 1 0-3.12l.7-.7A2.2 2.2 0 0 0 5 8.2z"/></svg><span id="discTxt">Remise</span></button>
       <button class="opt" id="optFree" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span id="freeTxt">Livraison offerte</span></button>
+      <button class="opt" id="optPick" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 10h16l-1-5H5zM5 10v10h14V10M10 20v-5h4v5"/></svg><span>Retrait</span></button>
     </div>
     <div class="car" id="car" aria-label="Donuts"></div>
     <button class="card rw" id="rwClient"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg><span class="tx" id="clientTx"></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -430,7 +432,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
   <h3>Client</h3>
   <label>Nom<input id="fName" autocomplete="name" placeholder="Amina B."></label>
   <label>Téléphone<input id="fPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0555 12 34 56"></label>
-  <label>Adresse<input id="fAddr" autocomplete="street-address" placeholder="Cité 200 logts, Sidi Bel Abbès"></label>
+  <label>Adresse (facultatif)<input id="fAddr" autocomplete="street-address" placeholder="Cité 200 logts, Sidi Bel Abbès"></label>
   <div class="er" id="fErr" role="alert"></div>
   <button class="ok" type="submit">OK</button>
 </form>
@@ -607,7 +609,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
   // Ring: all money from delivered orders; the arc is this month's delivered money against the goal
   const live = () => saved.filter(o => !o.deleted);
-  const paid = l => l.filter(o => o.status === 'livrée').reduce((t, o) => t + (+o.total || 0), 0);
+  const isPick = o => o.mode ? o.mode === 'retrait' : !o.address; // older orders: no address meant pickup
+  const kept = o => (+o.total || 0) - (isPick(o) ? 0 : +o.delivery || 0); // the delivery fee goes to the delivery man
+  const paid = l => l.filter(o => o.status === 'livrée').reduce((t, o) => t + kept(o), 0);
   const C = 2 * Math.PI * 112, arc = $('arc');
   arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C;
   let goal = +cfg('goal', store.get('donuts.goal') || 0) || null;
@@ -815,9 +819,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     goal = +cfg('goal', store.get('donuts.goal') || 0) || null;
   };
   const DISCOUNTS = [['5 %', 'pct', 5], ['10 %', 'pct', 10], ['20 %', 'pct', 20], ['−50 DA', 'amt', 50], ['−100 DA', 'amt', 100], ['−200 DA', 'amt', 200]];
-  let cart, disc, freeManual, client, when, editing = null;
+  let cart, disc, freeManual, pickup, pickFee, client, when, editing = null;
   const reset = () => {
-    cart = {}; disc = null; freeManual = false; client = {name: '', phone: '', addr: ''};
+    cart = {}; disc = null; freeManual = false; pickup = false; pickFee = false; client = {name: '', phone: '', addr: ''};
     const h = new Date().getHours() + 1;
     when = h > CLOSE ? {off: 1, h: OPEN} : {off: 0, h: Math.max(OPEN, h)};
   };
@@ -826,9 +830,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const sub = MENU.reduce((t, [n, p]) => t + (cart[n] || 0) * p, 0);
     const count = MENU.reduce((t, [n]) => t + (cart[n] || 0), 0);
     const off = !disc ? 0 : disc.type === 'pct' ? Math.round(sub * disc.v / 100) : Math.min(disc.v, sub);
-    const pickup = !!client.name && !client.addr; // customer saved without an address: they collect it
-    const auto = sub >= FREE_FROM, free = auto || freeManual;
-    const deliv = count && !free && !pickup ? DELIVERY_FEE : 0;
+    // pickup: no fee unless she chooses to charge it; delivery: free from FREE_FROM or when offered
+    const auto = !pickup && sub >= FREE_FROM, free = pickup ? !pickFee : auto || freeManual;
+    const deliv = count && !free ? DELIVERY_FEE : 0;
     return {sub, count, off, auto, free, pickup, deliv, total: sub - off + deliv};
   };
 
@@ -843,13 +847,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       `<div class="ln${n === flashName ? ' flash' : ''}"><button class="mn" data-n="${n}" aria-label="Retirer un ${n}">−</button><span>${cart[n]} × ${n}</span><span>${fmt(cart[n] * p)}</span></div>`).join('');
     $('rc').innerHTML = !t.count ? '<div class="em">Touchez un donut pour l\'ajouter</div>' : lines + `<hr>
       ${t.off ? `<div class="ln sm"><span>Remise ${disc.type === 'pct' ? disc.v + ' %' : ''}</span><span>−${fmt(t.off)}</span></div>` : ''}
-      ${t.pickup ? '<div class="ln sm"><span>Retrait sur place</span><span class="gr">0</span></div>'
-        : `<div class="ln sm"><span>Livraison</span><span class="${t.free ? 'gr' : ''}">${t.free ? 'Gratuite' : fmt(t.deliv)}</span></div>`}
+      <div class="ln sm"><span>${t.pickup ? 'Retrait sur place' : 'Livraison'}</span><span class="${t.free ? 'gr' : ''}">${t.free ? (t.pickup ? '0' : 'Gratuite') : fmt(t.deliv)}</span></div>
       <div class="ln tt"><span>Total</span><span>${fmt(t.total)} DA</span></div>
       ${!t.free && !t.pickup ? `<div class="near">Encore <b>${fmt(FREE_FROM - t.sub)} DA</b> pour la livraison gratuite</div>` : ''}`;
-    $('optFree').className = 'opt' + (t.auto ? ' auto' : freeManual ? ' on' : '');
-    $('optFree').setAttribute('aria-pressed', t.free);
-    $('freeTxt').textContent = t.pickup ? 'Retrait sur place' : t.auto ? 'Livraison gratuite ✓' : 'Livraison offerte';
+    $('optFree').className = 'opt' + (t.auto ? ' auto' : (pickup ? pickFee : freeManual) ? ' on' : '');
+    $('optFree').setAttribute('aria-pressed', pickup ? pickFee : t.free);
+    $('freeTxt').textContent = pickup ? `Frais ${fmt(DELIVERY_FEE)} DA` : t.auto ? 'Livraison gratuite ✓' : 'Livraison offerte';
+    $('optPick').classList.toggle('on', pickup); $('optPick').setAttribute('aria-pressed', pickup);
     $('optDisc').classList.toggle('on', !!disc);
     $('discTxt').textContent = !disc ? 'Remise' : disc.type === 'pct' ? 'Remise ' + disc.v + ' %' : 'Remise −' + fmt(disc.v);
   };
@@ -900,7 +904,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     reset(); editing = o;
     for (const t of (o.items || '').split(',')) { const n = parseInt(t), k = t.trim().replace(/^\d+\s*/, ''); if (n > 0 && MENU.some(([m]) => m === k)) cart[k] = n; }
     disc = o.discount ? {type: 'amt', v: o.discount} : null;
-    freeManual = !o.delivery && o.subtotal < FREE_FROM && !!o.address; // a pickup isn't a gifted delivery
+    pickup = isPick(o); pickFee = pickup && !!+o.delivery;
+    freeManual = !pickup && !+o.delivery && o.subtotal < FREE_FROM;
     client = {name: o.name, phone: o.phone || '', addr: o.address || ''};
     when = {off: diffDays(new Date(o.day + 'T00:00'), TODAY), h: parseInt(o.time) || 12};
     showSheet('Modifier la commande', 'Enregistrer');
@@ -920,7 +925,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const n = b.dataset.n; cart[n]--; if (!cart[n]) delete cart[n];
     renderAll();
   });
-  $('optFree').addEventListener('click', () => { const t = totals(); if (t.auto || t.pickup) return; freeManual = !freeManual; renderRc(); });
+  $('optFree').addEventListener('click', () => { if (pickup) pickFee = !pickFee; else if (!totals().auto) freeManual = !freeManual; renderRc(); });
+  $('optPick').addEventListener('click', () => { pickup = !pickup; pickFee = false; renderRc(); });
 
   // Discount sheet
   const renderDisc = () => {
@@ -982,7 +988,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const fields = {
       day: iso(dayAt(when.off)), time: when.h + 'h', name: client.name, phone: client.phone, address: client.addr,
       count: t.count, items: MENU.filter(([n]) => cart[n]).map(([n]) => cart[n] + ' ' + n).join(', '),
-      subtotal: t.sub, discount: t.off, delivery: t.deliv, total: t.total
+      subtotal: t.sub, discount: t.off, delivery: t.deliv, total: t.total, mode: pickup ? 'retrait' : 'livraison'
     };
     if (editing) { const o = fresh(saved, editing); Object.assign(o, fields, {dirty: true}); if (!saved.includes(o)) saved.push(o); }
     else saved.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: new Date().toISOString(), ...fields, status: 'à faire'});
@@ -1069,7 +1075,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }).join('');
     return `<div class="rc">${x.o ? `${items}<hr>
         ${o.discount ? `<div class="ln sm"><span>Remise</span><span>−${fmt(o.discount)}</span></div>` : ''}
-        ${o.address || o.delivery ? `<div class="ln sm"><span>Livraison</span><span class="${o.delivery ? '' : 'gr'}">${o.delivery ? fmt(o.delivery) : 'Gratuite'}</span></div>` : '<div class="ln sm"><span>Retrait sur place</span><span class="gr">0</span></div>'}
+        <div class="ln sm"><span>${isPick(o) ? 'Retrait sur place' : 'Livraison'}</span><span class="${+o.delivery ? '' : 'gr'}">${+o.delivery ? fmt(o.delivery) : isPick(o) ? '0' : 'Gratuite'}</span></div>
         <div class="ln tt"><span>Total</span><span>${fmt(o.total)} DA</span></div>` : `<div class="ln"><span>${esc(x.what)}</span></div>`}
         ${o.phone || o.address ? `<div class="oc"><div>${o.phone ? `<b>${esc(o.phone)}</b>` : ''}${o.address ? `<small>${esc(o.address)}</small>` : ''}</div><button class="cpy" data-a="copy" aria-label="Copier téléphone et adresse">${COPY}</button></div>` : ''}
       </div>
@@ -1180,7 +1186,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     if (p === 'm') return cap(a.toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'}));
     return String(a.getFullYear());
   };
-  const gifted = o => !+o.delivery && !!o.address; // free delivery we pay for; pickups have no address
+  const gifted = o => !+o.delivery && !isPick(o); // free delivery: we pay the delivery man
   const periodStats = (p, k) => {
     const [a, b] = range(p, k), from = iso(a), to = iso(b), inP = x => x.day >= from && x.day < to;
     const ex = expenses.filter(e => isSpend(e) && inP(e));
@@ -1235,7 +1241,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     }).join('');
     const disc = x.sold.reduce((t, o) => t + (+o.discount || 0), 0), freeN = x.sold.filter(gifted).length;
     const wd = [0, 0, 0, 0, 0, 0, 0];
-    for (const o of x.sold) wd[(new Date(o.day + 'T00:00').getDay() + 6) % 7] += +o.total || 0;
+    for (const o of x.sold) wd[(new Date(o.day + 'T00:00').getDay() + 6) % 7] += kept(o);
     const wmax = Math.max(...wd), best = wmax ? wd.indexOf(wmax) : -1;
     const WD = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
     const made = donuts + x.wasted;

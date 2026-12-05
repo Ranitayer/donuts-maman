@@ -5,8 +5,8 @@
 const TOKEN = 'COLLE_TON_CODE_ICI';
 
 const SHEET = 'Commandes';
-const KEYS = ['id', 'created', 'day', 'time', 'name', 'phone', 'address', 'count', 'items', 'subtotal', 'discount', 'delivery', 'total', 'status'];
-const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adresse', 'Donuts', 'Détail', 'Sous-total', 'Remise', 'Livraison', 'Total', 'Statut'];
+const KEYS = ['id', 'created', 'day', 'time', 'name', 'phone', 'address', 'count', 'items', 'subtotal', 'discount', 'delivery', 'total', 'status', 'mode'];
+const HEAD = ['ID', 'Créée le', 'Jour', 'Heure', 'Client', 'Téléphone', 'Adresse', 'Donuts', 'Détail', 'Sous-total', 'Remise', 'Livraison', 'Total', 'Statut', 'Mode'];
 // One tab per kind of record; body.sheet picks it (orders by default)
 const TABLES = {
   orders: {name: SHEET, keys: KEYS, head: HEAD},
