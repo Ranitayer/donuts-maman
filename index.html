@@ -166,9 +166,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .near{font-size:13px;color:#8a7458;margin-top:4px}
 .near b{color:#d4600f;font-weight:600}
 .opts{display:flex;gap:8px;flex:none}
-.opt span{line-height:1.15;text-align:center}
 .opt{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:46px;border-radius:15px;background:var(--card);font-size:15px;font-weight:500;color:#bbb;transition:background .2s,color .2s}
 .opt .i{width:19px;height:19px}
+.opt span{font-size:14px;line-height:1.1;text-align:left}
+#optFree{flex:1.35;padding:0 8px}
 .opt.on{background:var(--or-bg);color:var(--or);box-shadow:inset 0 0 0 2px #4a2a10}
 .opt.auto{background:#0f2a18;color:#6fe39a;box-shadow:inset 0 0 0 2px #1c4a2a}
 .car{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:4px 16px;flex:none;scroll-snap-type:x proximity}
@@ -416,7 +417,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     <div class="rc" id="rc" aria-live="polite"></div>
     <div class="opts">
       <button class="opt" id="optDisc"><svg class="i" viewBox="0 0 24 24"><path d="M9 15l6-6"/><circle cx="9.5" cy="9.5" r=".5"/><circle cx="14.5" cy="14.5" r=".5"/><path d="M5 7.2A2.2 2.2 0 0 1 7.2 5h1a2.2 2.2 0 0 0 1.55-.64l.7-.7a2.2 2.2 0 0 1 3.12 0l.7.7c.42.41.98.64 1.55.64h1a2.2 2.2 0 0 1 2.2 2.2v1c0 .58.23 1.14.64 1.55l.7.7a2.2 2.2 0 0 1 0 3.12l-.7.7a2.2 2.2 0 0 0-.64 1.55v1a2.2 2.2 0 0 1-2.2 2.2h-1a2.2 2.2 0 0 0-1.55.64l-.7.7a2.2 2.2 0 0 1-3.12 0l-.7-.7a2.2 2.2 0 0 0-1.55-.64h-1A2.2 2.2 0 0 1 5 16.8v-1a2.2 2.2 0 0 0-.64-1.55l-.7-.7a2.2 2.2 0 0 1 0-3.12l.7-.7A2.2 2.2 0 0 0 5 8.2z"/></svg><span id="discTxt">Remise</span></button>
-      <button class="opt" id="optFree" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span id="freeTxt">Livraison offerte</span></button>
+      <button class="opt" id="optFree" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span id="freeTxt">Livraison gratuite</span></button>
       <button class="opt" id="optPick" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 10h16l-1-5H5zM5 10v10h14V10M10 20v-5h4v5"/></svg><span>Retrait</span></button>
     </div>
     <div class="car" id="car" aria-label="Donuts"></div>
@@ -852,7 +853,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       ${!t.free && !t.pickup ? `<div class="near">Encore <b>${fmt(FREE_FROM - t.sub)} DA</b> pour la livraison gratuite</div>` : ''}`;
     $('optFree').className = 'opt' + (t.auto ? ' auto' : (pickup ? pickFee : freeManual) ? ' on' : '');
     $('optFree').setAttribute('aria-pressed', pickup ? pickFee : t.free);
-    $('freeTxt').textContent = pickup ? `Frais ${fmt(DELIVERY_FEE)} DA` : t.auto ? 'Livraison gratuite ✓' : 'Livraison offerte';
+    $('freeTxt').textContent = pickup ? `Frais ${fmt(DELIVERY_FEE)} DA` : t.auto ? 'Livraison gratuite ✓' : 'Livraison gratuite';
     $('optPick').classList.toggle('on', pickup); $('optPick').setAttribute('aria-pressed', pickup);
     $('optDisc').classList.toggle('on', !!disc);
     $('discTxt').textContent = !disc ? 'Remise' : disc.type === 'pct' ? 'Remise ' + disc.v + ' %' : 'Remise −' + fmt(disc.v);
