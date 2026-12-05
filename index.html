@@ -146,7 +146,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .sh h2{margin:0;font-size:24px;font-weight:500}
 .x{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:#999}
 .x:active{background:#1a1a1a}
-.sb{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;scrollbar-width:none;padding-bottom:8px}
+.sb{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;scrollbar-width:none;margin:0 -16px;padding:0 16px 8px}
+.pages,.list,.sb,.wscroll,.mini{overflow-x:hidden} /* only carousels slide sideways */
 .rc{background:#f4efe6;color:#2a1a0e;border-radius:22px 22px 8px 8px;padding:16px 18px 14px;position:relative;margin-bottom:8px;flex:none;transition:transform .2s}
 .rc::after{content:"";position:absolute;left:8px;right:8px;bottom:-7px;height:8px;background:radial-gradient(circle at 7px 0,#f4efe6 6px,transparent 6.5px) 0 0/14px 8px repeat-x}
 .rc.shake{animation:shake .4s}
@@ -1179,11 +1180,13 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     if (p === 'm') return cap(a.toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'}));
     return String(a.getFullYear());
   };
+  const gifted = o => !+o.delivery && !!o.address; // free delivery we pay for; pickups have no address
   const periodStats = (p, k) => {
     const [a, b] = range(p, k), from = iso(a), to = iso(b), inP = x => x.day >= from && x.day < to;
     const ex = expenses.filter(e => isSpend(e) && inP(e));
     const sold = live().filter(o => inP(o) && o.status === 'livrée');
-    const sales = paid(sold), spent = ex.reduce((t, e) => t + (+e.amount || 0), 0);
+    const gifts = sold.filter(gifted); // shortcut: priced at today's delivery fee, store the fee on the order if it starts changing often
+    const sales = paid(sold), spent = ex.reduce((t, e) => t + (+e.amount || 0), 0) + gifts.length * DELIVERY_FEE;
     const wasted = waste.filter(w => !w.deleted && inP(w)).reduce((t, w) => t + (+w.count || 0), 0);
     return {sales, spent, profit: sales - spent, ex, sold, wasted};
   };
@@ -1211,8 +1214,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     $('pRing').setAttribute('aria-label', `${perLabel(per, pBack)} : ventes ${fmt(x.sales)} DA, dépenses ${fmt(x.spent)} DA, bénéfice ${fmt(x.profit)} DA`);
     renderBento(x);
     const [wa, wb] = range('s', 0), wFrom = iso(wa), wTo = iso(wb); // the list restarts every Monday; totals above keep everything
-    const list = expenses.filter(e => isSpend(e) && e.day >= wFrom && e.day < wTo).sort((a, b) => b.day.localeCompare(a.day) || String(b.created).localeCompare(String(a.created)));
-    $('pList').innerHTML = list.length ? '<h4>Dépenses de la semaine</h4>' + list.map(e => `<div class="card ex"><span class="tx"><b>${esc(e.item || e.category)}${e.note ? ' · ' + esc(e.note) : ''}</b><small>${esc(dayLabel(new Date(e.day + 'T00:00')))}</small></span><span class="am">−${fmt(e.amount)}</span><button class="del" data-id="${esc(e.id)}" aria-label="Supprimer cette dépense">${BIN}</button></div>`).join('')
+    const gifts = live().filter(o => o.status === 'livrée' && gifted(o) && o.day >= wFrom && o.day < wTo).map(o => ({gift: 1, day: o.day, created: o.created, item: 'Livraison offerte', note: o.name, amount: DELIVERY_FEE}));
+    const list = [...expenses.filter(e => isSpend(e) && e.day >= wFrom && e.day < wTo), ...gifts].sort((a, b) => b.day.localeCompare(a.day) || String(b.created).localeCompare(String(a.created)));
+    $('pList').innerHTML = list.length ? '<h4>Dépenses de la semaine</h4>' + list.map(e => `<div class="card ex"><span class="tx"><b>${esc(e.item || e.category)}${e.note ? ' · ' + esc(e.note) : ''}</b><small>${esc(dayLabel(new Date(e.day + 'T00:00')))}</small></span><span class="am">−${fmt(e.amount)}</span>${e.gift ? '' : `<button class="del" data-id="${esc(e.id)}" aria-label="Supprimer cette dépense">${BIN}</button>`}</div>`).join('')
       : '<div class="calm">Aucune dépense cette semaine</div>';
   };
   // Bento: what sells, what gifts cost, best weekday, average order, leftovers. Delivered orders only, like the money.
@@ -1229,7 +1233,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
       const sz = Math.round(26 + 34 * c / max), m = MENU.find(([k]) => k === name) || [];
       return `<span>${donutSvg(m[2] || '#888', sz, m[3])}${esc(name)}<em>${Math.round(c / all * 100)} %</em></span>`;
     }).join('');
-    const disc = x.sold.reduce((t, o) => t + (+o.discount || 0), 0), freeN = x.sold.filter(o => !+o.delivery && o.address).length; // pickups aren't a gift
+    const disc = x.sold.reduce((t, o) => t + (+o.discount || 0), 0), freeN = x.sold.filter(gifted).length;
     const wd = [0, 0, 0, 0, 0, 0, 0];
     for (const o of x.sold) wd[(new Date(o.day + 'T00:00').getDay() + 6) % 7] += +o.total || 0;
     const wmax = Math.max(...wd), best = wmax ? wd.indexOf(wmax) : -1;
@@ -1543,10 +1547,19 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
     const im = new Image(), u = URL.createObjectURL(file);
     im.onload = () => {
       URL.revokeObjectURL(u);
-      const c = document.createElement('canvas'), z = Math.min(im.width, im.height);
+      // find the donut: the box around its solid pixels (a photo without transparency keeps its centre square)
+      const k = Math.min(1, 512 / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k);
+      const t = document.createElement('canvas'); t.width = w; t.height = h; const tx = t.getContext('2d'); tx.drawImage(im, 0, 0, w, h);
+      const a = tx.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      const full = x1 < 0 || (x0 === 0 && y0 === 0 && x1 === w - 1 && y1 === h - 1);
+      const z = (full ? Math.min(w, h) : Math.max(x1 - x0, y1 - y0) + 1) / k;
+      const cx = (full ? w / 2 : (x0 + x1 + 1) / 2) / k, cy = (full ? h / 2 : (y0 + y1 + 1) / 2) / k;
+      const c = document.createElement('canvas');
       for (const [px, q] of [[144, .8], [112, .7], [96, .55]]) {
         c.width = c.height = px; const x = c.getContext('2d'); x.clearRect(0, 0, px, px);
-        x.drawImage(im, (im.width - z) / 2, (im.height - z) / 2, z, z, 0, 0, px, px); // centre square
+        const m = full ? 0 : Math.round(px * .03); // same small margin round every donut
+        x.drawImage(im, cx - z / 2, cy - z / 2, z, z, m, m, px - 2 * m, px - 2 * m);
         const d = c.toDataURL('image/webp', q);
         if (d.length < 45000) return ok(d);
       }
